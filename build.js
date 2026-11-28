@@ -30,7 +30,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com",
-  "img-src 'self' data:",
+  /* Team logos come from ESPN's image server; nothing else is loaded as an image. */
+  "img-src 'self' data: https://a.espncdn.com",
   "object-src 'none'",
   "base-uri 'none'",
   "frame-src 'none'",

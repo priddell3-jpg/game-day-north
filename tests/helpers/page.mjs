@@ -67,6 +67,10 @@ const RIGHTS_CLOCK = ["ZONE_IANA", "_zoneFmt", "zoneParts", "listingDay", "right
    these, and the tables file a club with no id of ours under feedKey. */
 const MATCHUP_HELPERS = ["teamNameHtml", "midScore", "matchupLabel"];
 const NEEDS_MATCHUP = new Set(["gameRow", "rugbyRow", "matchupLabel"]);
+/* Anything that makes a team from a feed notes its logo, and anything
+   that draws a team's name may draw the logo beside it. */
+const LOGO_HELPERS = ["LOGO_BASE", "LOGO_SIZED", "BAD_LOGOS", "LOGOS", "logoPath", "noteLogo", "logoHtml"];
+const NEEDS_LOGOS = new Set(["gameRow", "gameDetail", "staticTeam", "espnTeamObj", "loadStatic", "logoHtml", "noteLogo"]);
 const FEED_KEY = ["norm", "feedKey"];
 const NEEDS_FEED_KEY = new Set(["attachTables", "staticTeam"]);
 
@@ -75,6 +79,7 @@ export function loadFromPage(names, preamble = ""){
   const base = [...(!needsRights ? [] : [...RIGHTS_BASE, ...(names.includes("loadStatic") ? RIGHTS_TABLES : []),
     ...(names.includes("resolveRights") ? RIGHTS_CLOCK : [])]),
     ...(names.some(n => NEEDS_FEED_KEY.has(n)) ? FEED_KEY : []),
+    ...(names.some(n => NEEDS_LOGOS.has(n)) ? LOGO_HELPERS : []),
     ...(names.some(n => NEEDS_MATCHUP.has(n)) ? MATCHUP_HELPERS : [])]
     /* Not what the caller asked for by name, nor what its preamble already
        declares for itself. */

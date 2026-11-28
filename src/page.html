@@ -804,6 +804,17 @@ main{padding:22px 0 80px}
    names happened to fit and wrapped them when they did not, so that
    neighbouring rows came out in different shapes. */
 .g-name{display:inline}
+/* A team's logo: small beside the name on a row, larger over it in the
+   game window. On a dark background a hairline of light around the shape
+   keeps a navy or black logo from sinking into it. */
+.g-logo{width:22px;height:22px;object-fit:contain;flex:none;vertical-align:-5px;margin-right:6px}
+.g-logo[hidden]{display:none}
+.g-team.dim .g-logo{opacity:.75}
+/* The record lines up under the name, not under the logo. */
+.g-team.has-logo + .g-rec{padding-left:28px}
+.sd-logo{width:44px;height:44px;margin:0 0 2px;vertical-align:0}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .g-logo{filter:drop-shadow(0 0 .6px rgba(255,255,255,.75))} }
+:root[data-theme="dark"] .g-logo{filter:drop-shadow(0 0 .6px rgba(255,255,255,.75))}
 .mid-score{display:none}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .g-open{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;
@@ -903,6 +914,11 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
   .game.matchup .g-team{display:flex;flex-direction:column;align-items:center;gap:0;
     white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:15px;line-height:1.15}
   .game.matchup .g-name{display:block;text-wrap:balance;hyphens:none}
+  /* The logo sits beside the name, not over it, so a row with logos is
+     no taller than one without (rugby, or a club ESPN has no logo for). */
+  .game.matchup .g-team.has-logo{flex-direction:row;justify-content:center;gap:6px}
+  .game.matchup .g-team.has-logo .g-name{min-width:0}
+  .game.matchup .g-logo{margin:0}
   /* Simpler, after the first round of feedback: no countdown before a
      game, and records, venue, stage and series move into the game's
      window. The row keeps the time, the teams, the league and where to
@@ -2453,9 +2469,9 @@ function espnTeamObj(e, comp){
   const disp = e.displayName || e.name || "";
   for(const t of allTeams){
     if(t.home!==comp && (t.comps||[]).indexOf(comp)<0) continue;
-    if(t.feed && norm(t.feed)===norm(disp)) return t;
-    if(norm(t.city+" "+t.name)===norm(disp)) return t;
-    if(norm(t.name)===norm(disp)) return t;
+    if(t.feed && norm(t.feed)===norm(disp)) return noteLogo(t, e.logo);
+    if(norm(t.city+" "+t.name)===norm(disp)) return noteLogo(t, e.logo);
+    if(norm(t.name)===norm(disp)) return noteLogo(t, e.logo);
   }
   const key = "espn:"+comp+":"+(e.id||e.abbreviation||norm(disp));
   if(!TEAMS[key]){
@@ -2464,7 +2480,7 @@ function espnTeamObj(e, comp){
       color:e.color?("#"+String(e.color).replace("#","")):"#5A6478", ghost:true, full:true, comps:[comp]};
     allTeams.push(TEAMS[key]);
   }
-  return TEAMS[key];
+  return noteLogo(TEAMS[key], e.logo);
 }
 /* Where the match is played, as the source states it. Mirrors venueOf in
    scripts/fetch-data.mjs — the committed file and the direct fetch must
@@ -2669,14 +2685,14 @@ async function readStaticPayload(){
 }
 
 function staticTeam(t, comp){
-  if(t.id && TEAMS[t.id]) return TEAMS[t.id];
+  if(t.id && TEAMS[t.id]) return noteLogo(TEAMS[t.id], t.logo);
   const key = feedKey(comp, t);
   if(!TEAMS[key]){
     TEAMS[key] = {id:key, home:comp, city:t.city || "", name:t.name || "?", abbr:(t.abbr||"?").slice(0,4),
       color:t.color || "#5A6478", ghost:true, full:true, comps:[comp]};
     allTeams.push(TEAMS[key]);
   }
-  return TEAMS[key];
+  return noteLogo(TEAMS[key], t.logo);
 }
 async function loadStatic(){
   let loaded, r;
@@ -2691,6 +2707,7 @@ async function loadStatic(){
   catch(e){ return 0; }
   if(!validStaticPayload(r)) return 0;
   staticAt = Date.parse(r.generated) || 0;
+  LOGOS.on = r.logos !== false;
   /* A followed race is another route into the board. Read its standings
      before filtering fixtures so the race teams are known on the same
      pass; otherwise they would not appear until a later refresh. */
@@ -4668,6 +4685,41 @@ function orderedTeams(g){
 function teamNameHtml(t, comp){
   return '<span class="g-name">'+esc(fullName(t))+'</span>';
 }
+/* Team logos, for a bit of colour beside the name.
+
+   They are ESPN's, named by ESPN for each team in the same feeds the
+   scores come from, and loaded from its image server at the size shown.
+   A team keeps only the part of the address after /i/teamlogos/, and only
+   when it is a plain PNG path there (logoPath; scripts/lib/logos.mjs holds
+   the same check for the schedule file). A team ESPN names no logo for,
+   a tennis player and a cycling race simply have none, and a logo that
+   fails to load is hidden and not asked for again this session.
+
+   LOGOS.on is the off switch: a schedule file that says logos:false
+   turns them off in every installed app at its next refresh. */
+const LOGO_BASE = "https://a.espncdn.com/i/teamlogos/";
+const LOGO_SIZED = "https://a.espncdn.com/combiner/i?img=/i/teamlogos/";
+const BAD_LOGOS = new Set();
+const LOGOS = {on:true};
+function logoPath(v){
+  let s = String(v == null ? "" : v).trim();
+  if(s.startsWith(LOGO_BASE)) s = s.slice(LOGO_BASE.length);
+  else if(/^[a-z][a-z0-9+.-]*:/i.test(s) || s.startsWith("/")) return "";
+  return /^[a-z0-9][a-z0-9_-]*(\/[a-z0-9][a-z0-9_-]*){1,4}\.png$/i.test(s) ? s : "";
+}
+function noteLogo(team, v){
+  const path = logoPath(v);
+  if(team && path) team.logo = path;
+  return team;
+}
+/* px is the size on screen; the file asked for is three times that, so
+   it stays sharp on a phone. Decorative: the name is right beside it. */
+function logoHtml(t, px, cls){
+  if(!LOGOS.on || !t || !t.logo || BAD_LOGOS.has(t.logo)) return "";
+  const n = px * 3;
+  return '<img class="g-logo'+(cls ? " "+cls : "")+'" src="'+esc(LOGO_SIZED+t.logo+"&w="+n+"&h="+n)+'" data-logo="'+esc(t.logo)
+    + '" alt="" width="'+px+'" height="'+px+'" loading="lazy" decoding="async">';
+}
 /* The score between the two names, for the side-by-side phone layout:
    away first like the names, the winner's figure at full strength. */
 function midScore(sc, live, final){
@@ -5178,8 +5230,9 @@ function gameRow(g, now){
      per team and made once per render, in spoiledTeams above. */
   const side = (t, mine, tbd) => {
     const line = (t && SPOILED.has(t.id)) ? null : recordLine(t, g.comp);
+    const logo = logoHtml(t, 22);
     return '<span class="g-side">'
-      + '<span class="g-team'+(mine?"":" dim")+(tbd?" tbd":"")+'">'+teamNameHtml(t, g.comp)+'</span>'
+      + '<span class="g-team'+(mine?"":" dim")+(tbd?" tbd":"")+(logo?" has-logo":"")+'">'+logo+teamNameHtml(t, g.comp)+'</span>'
       + (line ? '<span class="g-rec">'+esc(line)+'</span>' : '')
       + '</span>';
   };
@@ -5385,7 +5438,7 @@ function gameDetail(g, now){
   const scored = !!(reveal && st.score && (st.status==="final" || st.status==="live"));
   const side = t => {
     const line = (t && SPOILED.has(t.id)) ? null : recordLine(t, g.comp);
-    return '<div class="sd-side"><span class="sd-name">'+teamNameHtml(t, g.comp)+'</span>'
+    return '<div class="sd-side">'+logoHtml(t, 44, "sd-logo")+'<span class="sd-name">'+teamNameHtml(t, g.comp)+'</span>'
       + (line ? '<span class="sd-rec">'+esc(line)+'</span>' : '') + '</div>';
   };
   const mid = scored ? midScore(scoreFor(g, st), st.status==="live", st.status==="final")
@@ -7097,6 +7150,16 @@ function toggleRaceFollow(id){
 }
 appMenuToggle.addEventListener("click",()=>setAppMenu(appMenu.hidden));
 document.addEventListener("click",e=>{ if(!appMenu.hidden && !e.target.closest(".brand")) setAppMenu(false); });
+/* A logo that will not load (no connection, or a team whose file ESPN
+   has moved) is taken out of the row rather than left as a broken-image
+   box, and not asked for again until the page is reopened. Error events
+   do not bubble, so this listens on the way down. */
+document.addEventListener("error", e => {
+  const el = e.target;
+  if(!el || el.tagName !== "IMG" || !el.classList.contains("g-logo")) return;
+  BAD_LOGOS.add(el.getAttribute("data-logo"));
+  el.hidden = true;
+}, true);
 document.addEventListener("keydown",e=>{
   if(e.key!=="Escape") return;
   if(sheetGame){ closeGame(); return; }
