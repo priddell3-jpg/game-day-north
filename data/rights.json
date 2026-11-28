@@ -1,6 +1,6 @@
 {
   "//": [
-    "Canadian broadcast rights for Game Day North: which service carries each game.",
+    "Which Canadian service carries each game, for the Is It On? app.",
     "",
     "This file is the only copy. build.js inlines it into the page, so every build of the",
     "website and the iOS app carries it, and scripts/fetch-data.mjs copies it into data.json,",

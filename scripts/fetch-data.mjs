@@ -652,7 +652,7 @@ try{ previous = JSON.parse(readFileSync(new URL("../data.json", import.meta.url)
    yield nothing, having no rider podium to report.
    ============================================================ */
 const WIKI_API = "https://en.wikipedia.org/w/api.php";
-const WIKI_UA = "GameDayNorth/1.0 (personal sports schedule; github.com/priddell3-jpg/game-day-north)";
+const WIKI_UA = "IsItOn/1.0 (personal sports schedule; github.com/priddell3-jpg/game-day-north)";
 const CYCLING_SOURCES = [
   {name:"Vuelta a España",
    /* the race's own promotional site publishes the day's timetable —

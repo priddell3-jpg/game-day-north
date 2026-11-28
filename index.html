@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Which of your teams are playing, and which Canadian service each game is on.">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HoZisw52o1uu5IXKe4Qtr8VXVnUu4frD9MA2qfkVM4A='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
-<meta property="og:title" content="Game Day North">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-v0W8YHH5FsBIlmEtu/2DP4qBfQXmIQ6+BPqGThKECmE='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+<meta property="og:title" content="Is It On?">
 <meta property="og:description" content="Multi-team game tracker for Canada — fixtures, where to watch, and scores you can hide.">
 </head>
 <body>
-<title>Game Day North</title>
+<title>Is It On?</title>
 <style>
 @font-face{
   font-family:"Archivo";font-style:normal;font-weight:400 900;font-stretch:62% 125%;font-display:swap;
@@ -941,7 +941,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
   <div class="wrap topbar-in">
     <div class="brand">
       <button class="app-menu-toggle" id="appMenuToggle" aria-expanded="false" aria-controls="appMenu">
-        <span class="brand-name">Game Day North</span>
+        <span class="brand-name">Is It On?</span>
         <span class="picker-chevron" aria-hidden="true"></span>
       </button>
       <div class="app-menu" id="appMenu" role="menu" hidden>
@@ -8434,7 +8434,7 @@ function renderRemind(){
   }
   const note = document.getElementById("remindNote");
   if(remindBlocked){
-    note.textContent = "Notifications are off for Game Day North in iOS Settings. "
+    note.textContent = "Notifications for \u201cIs It On?\u201d are off in iOS Settings. "
       + "Turn them on there, then switch this on again.";
     note.removeAttribute("hidden");
   } else {

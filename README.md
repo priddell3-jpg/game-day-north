@@ -1,4 +1,6 @@
-# Game Day North
+# Is It On?
+
+Is It On? was called Game Day North until November 2026. Some identifiers keep the old name on purpose, so existing installs keep their settings and saved games: the bundle ID (`com.priddell.gamedaynorth`), the `gdn.*` storage keys, the iOS cache folder, the repository name and the `game-day-north` web address.
 
 A single-page tracker for which of your teams are playing, and **which Canadian service each game is actually on**.
 
@@ -697,7 +699,7 @@ At cold launch the Xcode console prints one `JS Eval error A JavaScript exceptio
 
 On iOS, `data.json` refreshes from `https://game-day-north.vercel.app/data.json`. A validated response replaces the last-known-good copy in the app's Library directory. If that request fails, the app opens the saved copy; if there is no saved copy yet, it opens the snapshot bundled with the app. The page always displays the source and the payload's own `generated` freshness. ESPN and World Rugby JSON requests use Capacitor's native HTTP API, so the `capacitor://localhost` WebView does not depend on cross-origin browser permissions. External web links open through the system browser.
 
-Preferences keep their existing `gdn.*` localStorage keys under Capacitor's stable local origin. Share links retain the same hash format and use the public Game Day North URL rather than a local `capacitor://` address.
+Preferences keep their existing `gdn.*` localStorage keys under Capacitor's stable local origin. Share links retain the same hash format and use the public web URL rather than a local `capacitor://` address.
 
 Game-time alerts are an iOS-only setting, "Remind me about my teams' games", in the My teams drawer; it is off by default, kept in `gdn.remind`, and hidden on the website. A "When" choice under it (`gdn.remind.when`) picks the timing: the morning of the game, or 3 hours, 2 hours, 1 hour (the default) or 30 minutes before. "The morning of" is one summary at 8 a.m. on the phone's clock for each day a followed team plays, listing that day's games from 8 a.m. to 8 a.m. the next day, so an early kickoff is in the previous morning's summary. They are local notifications (`@capacitor/local-notifications`): the page works out the list and the phone fires each one itself, so there is no push service, no token and nothing sent anywhere. iOS is asked for permission only when the setting is turned on, never at launch. The list covers every upcoming game of a followed team in the next 14 days, hidden competitions skipped, nearest first, capped at 50 because iOS keeps at most 64 pending; it is replaced whole (cancel everything pending, schedule what is true now) after each schedule load, on return to the app, when the timing changes and when a saved choice changes it. A reminder reads "<Away> at <Home>" and "Starts in 1 hour · on <carriers>" from the rights table, in its own confidence, and never carries a score. `window.GDNNative.alerts` in `src/native-bridge.js` is the whole native surface (`status`, `request`, `replace`, `clear`), and `src/alert-list.mjs` is the check every list passes before anything is cancelled or scheduled.
 

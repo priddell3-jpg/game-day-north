@@ -17,7 +17,7 @@ if(rightsIssues.length) throw new Error("data/rights.json has problems:\n  " + r
 const body = inlineRights(
   inlineManifest(fs.readFileSync(__dirname + "/src/page.html", "utf8"), manifest),
   fs.readFileSync(rightsPath, "utf8"));
-const title = (body.match(/<title>([^<]*)<\/title>/) || [, "Game Day North"])[1];
+const title = (body.match(/<title>([^<]*)<\/title>/) || [, "Is It On?"])[1];
 /* Keep the app as a self-contained page without granting every inline
    script permission to run. The hash authorises the one script we built;
    an injected script does not share it and is blocked by the browser. */
