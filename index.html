@@ -825,8 +825,8 @@ main{padding:22px 0 80px}
 /* The record lines up under the name, not under the logo. */
 .g-team.has-logo + .g-rec{padding-left:28px}
 .sd-logo{width:44px;height:44px;margin:0 0 2px;vertical-align:0}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .g-logo{filter:drop-shadow(0 0 .6px rgba(255,255,255,.75))} }
-:root[data-theme="dark"] .g-logo{filter:drop-shadow(0 0 .6px rgba(255,255,255,.75))}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .g-logo{filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px rgba(255,255,255,.85))} }
+:root[data-theme="dark"] .g-logo{filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px rgba(255,255,255,.85))}
 .mid-score{display:none}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .g-open{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;
@@ -927,8 +927,19 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
     white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:15px;line-height:1.15}
   .game.matchup .g-name{display:block;text-wrap:balance;hyphens:none}
   /* The logo sits beside the name, not over it, so a row with logos is
-     no taller than one without (rugby, or a club ESPN has no logo for). */
-  .game.matchup .g-team.has-logo{flex-direction:row;justify-content:center;gap:6px}
+     no taller than one without (rugby, or a club ESPN has no logo for).
+     Both sides face the middle: the away name ends at its logo, the home
+     name starts at its own, and the "at" or the score sits between the
+     two logos. A name that wraps therefore stays tight against its logo
+     (a centred two-line name would leave a gap), and rows without logos
+     are set the same way so every sport lines up. */
+  .game.matchup .g-teams > .g-side:first-child{align-items:flex-end;text-align:right}
+  .game.matchup .g-teams > .g-side:last-child{align-items:flex-start;text-align:left}
+  .game.matchup .g-teams > .g-side:first-child .g-team{align-items:flex-end;text-align:right}
+  .game.matchup .g-teams > .g-side:last-child .g-team{align-items:flex-start;text-align:left}
+  .game.matchup .g-team.has-logo{flex-direction:row;align-items:center;gap:6px}
+  .game.matchup .g-teams > .g-side:first-child .g-team.has-logo{flex-direction:row-reverse;align-items:center}
+  .game.matchup .g-teams > .g-side:last-child .g-team.has-logo{align-items:center}
   .game.matchup .g-team.has-logo .g-name{min-width:0}
   .game.matchup .g-logo{margin:0}
   /* Simpler, after the first round of feedback: no countdown before a
