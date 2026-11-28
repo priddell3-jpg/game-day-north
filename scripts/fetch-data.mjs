@@ -46,6 +46,7 @@ import { disputeKickoffs, unknownSides } from "./lib/nations.mjs";
 import { normalizeTennis, normalizeRankings, KEEP_COMPLETED_DAYS as TENNIS_BACK_DAYS,
          HORIZON_DAYS as TENNIS_FORWARD_DAYS } from "./lib/tennis.mjs";
 import { readRights, rightsProblems } from "./lib/rights.cjs";
+import { TEAM_LOGOS, logoPath } from "./lib/logos.mjs";
 
 /* Every club this build knows about, and every name each answers to.
    One committed file, shared with the page, so the two cannot drift —
@@ -365,6 +366,8 @@ function parseEvent(ev, comp){
   const num = v => { const n = parseInt(String(v==null?"":v).replace(/[^0-9-]/g,""),10); return Number.isNaN(n)?null:n; };
   const side = c => {
     const t = c.team;
+    /* ESPN's own logo for the team, as a checked path; see lib/logos.mjs. */
+    const logo = TEAM_LOGOS ? logoPath(t.logo) : "";
     return { id: idFor(t.displayName),
              name: t.displayName || t.name || "", abbr: (t.abbreviation||"?").slice(0,4),
              /* ESPN's team.location is the club's own label, and for
@@ -374,7 +377,8 @@ function parseEvent(ev, comp){
                 page gets a location from: that comes from venueOf above,
                 which is a fact about the fixture. */
              city: t.location || "",
-             color: t.color ? "#"+String(t.color).replace("#","") : null };
+             color: t.color ? "#"+String(t.color).replace("#","") : null,
+             ...(logo ? {logo} : {}) };
   };
   const sh = num(H.score && H.score.displayValue != null ? H.score.displayValue : H.score);
   const sa = num(A.score && A.score.displayValue != null ? A.score.displayValue : A.score);
@@ -1511,6 +1515,9 @@ const out = {
   generated: new Date(now).toISOString(),
   window: { from: new Date(now - BACK*DAY).toISOString(), to: new Date(now + FORWARD*DAY).toISOString() },
   source: "ESPN public scoreboard API",
+  /* Present only when team logos are switched off (lib/logos.mjs): the
+     page then stops showing the ones it reads from ESPN directly too. */
+  ...(TEAM_LOGOS ? {} : {logos:false}),
   counts: { fixtures: fixtures.length, withScore, byComp, requests: calls, failed: failures,
             /* Which form each competition's window was fetched by. "ranged"
                is one request; "per-day" is one per day, the fallback the
