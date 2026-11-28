@@ -125,7 +125,11 @@ test("a logo that fails to load is hidden, not left as a broken image", () => {
 
 test("on a phone the logo sits beside the name, so a row with logos is no taller", () => {
   const css = styleText();
-  assert.match(css, /\.game\.matchup \.g-team\.has-logo\{flex-direction:row;justify-content:center;gap:6px\}/);
+  assert.match(css, /\.game\.matchup \.g-team\.has-logo\{flex-direction:row;align-items:center;gap:6px\}/);
+  /* Both sides face the middle, so a name that wraps stays against its logo. */
+  assert.match(css, /\.game\.matchup \.g-teams > \.g-side:first-child \.g-team\.has-logo\{flex-direction:row-reverse;align-items:center\}/);
+  assert.match(css, /\.game\.matchup \.g-teams > \.g-side:first-child\{align-items:flex-end;text-align:right\}/);
+  assert.match(css, /\.game\.matchup \.g-teams > \.g-side:last-child\{align-items:flex-start;text-align:left\}/);
   assert.match(css, /\.g-logo\{width:22px;height:22px;object-fit:contain;flex:none/);
   assert.match(css, /\.sd-logo\{width:44px;height:44px/);
   assert.match(css, /:root\[data-theme="dark"\] \.g-logo\{filter:drop-shadow/, "a dark logo keeps an edge on a dark background");
