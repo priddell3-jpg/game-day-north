@@ -1,6 +1,6 @@
 # Security
 
-Game Day North stores no accounts, passwords, payment details, location history,
+Is It On? stores no accounts, passwords, payment details, location history,
 or private user records. Team, service, spoiler, and display preferences remain
 on the viewer's device in `localStorage`. Game reminders in the iOS app are
 local notifications scheduled on the phone itself; there is no push service

@@ -1,4 +1,4 @@
-<title>Game Day North</title>
+<title>Is It On?</title>
 <style>
 @font-face{
   font-family:"Archivo";font-style:normal;font-weight:400 900;font-stretch:62% 125%;font-display:swap;
@@ -929,7 +929,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
   <div class="wrap topbar-in">
     <div class="brand">
       <button class="app-menu-toggle" id="appMenuToggle" aria-expanded="false" aria-controls="appMenu">
-        <span class="brand-name">Game Day North</span>
+        <span class="brand-name">Is It On?</span>
         <span class="picker-chevron" aria-hidden="true"></span>
       </button>
       <div class="app-menu" id="appMenu" role="menu" hidden>
@@ -4311,7 +4311,7 @@ function renderRemind(){
   }
   const note = document.getElementById("remindNote");
   if(remindBlocked){
-    note.textContent = "Notifications are off for Game Day North in iOS Settings. "
+    note.textContent = "Notifications for \u201cIs It On?\u201d are off in iOS Settings. "
       + "Turn them on there, then switch this on again.";
     note.removeAttribute("hidden");
   } else {

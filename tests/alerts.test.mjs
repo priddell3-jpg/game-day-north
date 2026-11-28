@@ -365,7 +365,7 @@ test("refused permission leaves the setting off, schedules nothing, and says whe
     assert.deepEqual(t.box.drawn, { on: false, blocked: true });
   }
   const draw = /function renderRemind\(\)\{[\s\S]*?\n\}/.exec(PAGE)[0];
-  assert.match(draw, /Notifications are off for Game Day North in iOS Settings\./);
+  assert.match(draw, /Notifications for \\u201cIs It On\?\\u201d are off in iOS Settings\./);
 });
 
 test("turning it off cancels everything and asks iOS nothing", async () => {

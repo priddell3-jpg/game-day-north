@@ -1,6 +1,6 @@
 {
   "appId": "com.priddell.gamedaynorth",
-  "appName": "Game Day North",
+  "appName": "Is It On?",
   "webDir": "dist",
   "server": {
     "iosScheme": "capacitor"
