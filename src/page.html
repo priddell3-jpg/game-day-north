@@ -914,8 +914,9 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
   .game.matchup .g-team{display:flex;flex-direction:column;align-items:center;gap:0;
     white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:15px;line-height:1.15}
   .game.matchup .g-name{display:block;text-wrap:balance;hyphens:none}
-  /* The logo sits over the name, both centred, like the game window. */
-  .game.matchup .g-team.has-logo{gap:3px}
+  /* The logo sits over the name, both centred, like the game window,
+     with a little air between it and the time-and-league line above. */
+  .game.matchup .g-team.has-logo{gap:3px;padding-top:6px}
   .game.matchup .g-logo{width:26px;height:26px;margin:0}
   /* Simpler, after the first round of feedback: no countdown before a
      game, and records, venue, stage and series move into the game's
