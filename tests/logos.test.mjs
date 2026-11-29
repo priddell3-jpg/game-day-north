@@ -126,7 +126,7 @@ test("a logo that fails to load is hidden, not left as a broken image", () => {
 test("on a phone the logo sits over the name, both centred", () => {
   const css = styleText();
   assert.match(css, /\.game\.matchup \.g-team\{display:flex;flex-direction:column;align-items:center/, "the name's own column, which the logo joins");
-  assert.match(css, /\.game\.matchup \.g-team\.has-logo\{gap:3px\}/);
+  assert.match(css, /\.game\.matchup \.g-team\.has-logo\{gap:3px;padding-top:6px\}/, "air between the time-and-league line and the logo");
   assert.match(css, /\.game\.matchup \.g-logo\{width:26px;height:26px;margin:0\}/);
   assert.doesNotMatch(css, /row-reverse/, "no side-by-side leftovers");
   assert.match(css, /\.g-logo\{width:22px;height:22px;object-fit:contain;flex:none/, "beside the name on a wide screen");
