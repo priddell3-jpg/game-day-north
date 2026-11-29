@@ -89,9 +89,9 @@ test("a team learns its logo from the schedule file and from ESPN directly", () 
 });
 
 test("the logo is asked for at three times its size on screen, and is decorative", () => {
-  const html = page.logoHtml({logo:"nhl/500/scoreboard/van.png"}, 22);
-  assert.match(html, /^<img class="g-logo" src="https:\/\/a\.espncdn\.com\/combiner\/i\?img=\/i\/teamlogos\/nhl\/500\/scoreboard\/van\.png&amp;w=66&amp;h=66"/);
-  assert.match(html, / alt="" width="22" height="22" loading="lazy" decoding="async">$/, "empty alt: the name is right beside it");
+  const html = page.logoHtml({logo:"nhl/500/scoreboard/van.png"}, 26);
+  assert.match(html, /^<img class="g-logo" src="https:\/\/a\.espncdn\.com\/combiner\/i\?img=\/i\/teamlogos\/nhl\/500\/scoreboard\/van\.png&amp;w=78&amp;h=78"/);
+  assert.match(html, / alt="" width="26" height="26" loading="lazy" decoding="async">$/, "empty alt: the name is right beside it");
   assert.match(html, /data-logo="nhl\/500\/scoreboard\/van\.png"/);
   assert.match(page.logoHtml({logo:"soccer/500/364.png"}, 44, "sd-logo"), /class="g-logo sd-logo"[^>]*w=132&amp;h=132/);
 });
@@ -109,7 +109,7 @@ test("no logo: none for a team without one, none once it failed to load, none wh
 test("rows and the game window draw the logo; tennis, cycling and rugby rows do not", () => {
   const src = read("../src/page.html");
   const body = name => new RegExp("function " + name + "\\([^)]*\\)\\{[\\s\\S]*?\\n\\}").exec(src)[0];
-  assert.match(body("gameRow"), /const logo = logoHtml\(t, 22\);/);
+  assert.match(body("gameRow"), /const logo = logoHtml\(t, 26\);/);
   assert.match(body("gameRow"), /\(logo\?" has-logo":""\)/);
   assert.match(body("gameDetail"), /logoHtml\(t, 44, "sd-logo"\)/);
   for(const fn of ["tennisRow", "eventRow", "rugbyRow", "tennisDetail", "eventDetail"])
@@ -123,14 +123,13 @@ test("a logo that fails to load is hidden, not left as a broken image", () => {
   assert.match(styleText(), /\.g-logo\[hidden\]\{display:none\}/, "the class's own display rule must not undo [hidden]");
 });
 
-test("on a phone the logo sits beside the name, so a row with logos is no taller", () => {
+test("on a phone the logo sits over the name, both centred", () => {
   const css = styleText();
-  assert.match(css, /\.game\.matchup \.g-team\.has-logo\{flex-direction:row;align-items:center;gap:6px\}/);
-  /* Both sides face the middle, so a name that wraps stays against its logo. */
-  assert.match(css, /\.game\.matchup \.g-teams > \.g-side:first-child \.g-team\.has-logo\{flex-direction:row-reverse;align-items:center\}/);
-  assert.match(css, /\.game\.matchup \.g-teams > \.g-side:first-child\{align-items:flex-end;text-align:right\}/);
-  assert.match(css, /\.game\.matchup \.g-teams > \.g-side:last-child\{align-items:flex-start;text-align:left\}/);
-  assert.match(css, /\.g-logo\{width:22px;height:22px;object-fit:contain;flex:none/);
+  assert.match(css, /\.game\.matchup \.g-team\{display:flex;flex-direction:column;align-items:center/, "the name's own column, which the logo joins");
+  assert.match(css, /\.game\.matchup \.g-team\.has-logo\{gap:3px\}/);
+  assert.match(css, /\.game\.matchup \.g-logo\{width:26px;height:26px;margin:0\}/);
+  assert.doesNotMatch(css, /row-reverse/, "no side-by-side leftovers");
+  assert.match(css, /\.g-logo\{width:22px;height:22px;object-fit:contain;flex:none/, "beside the name on a wide screen");
   assert.match(css, /\.sd-logo\{width:44px;height:44px/);
   assert.match(css, /:root\[data-theme="dark"\] \.g-logo\{filter:drop-shadow/, "a dark logo keeps an edge on a dark background");
 });

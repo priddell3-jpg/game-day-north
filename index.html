@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Which of your teams are playing, and which Canadian service each game is on.">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KSwiqDbZCPBf3ayvH5l3FmtF1mbxR0MYx32OxOvMXw4='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data: https://a.espncdn.com; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qvyctN/KvsoBg+rtkTGxGrAtlPA+nF+zSryOBidGOb4='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data: https://a.espncdn.com; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
 <meta property="og:title" content="Is It On?">
 <meta property="og:description" content="Multi-team game tracker for Canada — fixtures, where to watch, and scores you can hide.">
 </head>
@@ -926,22 +926,9 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
   .game.matchup .g-team{display:flex;flex-direction:column;align-items:center;gap:0;
     white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:15px;line-height:1.15}
   .game.matchup .g-name{display:block;text-wrap:balance;hyphens:none}
-  /* The logo sits beside the name, not over it, so a row with logos is
-     no taller than one without (rugby, or a club ESPN has no logo for).
-     Both sides face the middle: the away name ends at its logo, the home
-     name starts at its own, and the "at" or the score sits between the
-     two logos. A name that wraps therefore stays tight against its logo
-     (a centred two-line name would leave a gap), and rows without logos
-     are set the same way so every sport lines up. */
-  .game.matchup .g-teams > .g-side:first-child{align-items:flex-end;text-align:right}
-  .game.matchup .g-teams > .g-side:last-child{align-items:flex-start;text-align:left}
-  .game.matchup .g-teams > .g-side:first-child .g-team{align-items:flex-end;text-align:right}
-  .game.matchup .g-teams > .g-side:last-child .g-team{align-items:flex-start;text-align:left}
-  .game.matchup .g-team.has-logo{flex-direction:row;align-items:center;gap:6px}
-  .game.matchup .g-teams > .g-side:first-child .g-team.has-logo{flex-direction:row-reverse;align-items:center}
-  .game.matchup .g-teams > .g-side:last-child .g-team.has-logo{align-items:center}
-  .game.matchup .g-team.has-logo .g-name{min-width:0}
-  .game.matchup .g-logo{margin:0}
+  /* The logo sits over the name, both centred, like the game window. */
+  .game.matchup .g-team.has-logo{gap:3px}
+  .game.matchup .g-logo{width:26px;height:26px;margin:0}
   /* Simpler, after the first round of feedback: no countdown before a
      game, and records, venue, stage and series move into the game's
      window. The row keeps the time, the teams, the league and where to
@@ -9364,7 +9351,7 @@ function gameRow(g, now){
      per team and made once per render, in spoiledTeams above. */
   const side = (t, mine, tbd) => {
     const line = (t && SPOILED.has(t.id)) ? null : recordLine(t, g.comp);
-    const logo = logoHtml(t, 22);
+    const logo = logoHtml(t, 26);
     return '<span class="g-side">'
       + '<span class="g-team'+(mine?"":" dim")+(tbd?" tbd":"")+(logo?" has-logo":"")+'">'+logo+teamNameHtml(t, g.comp)+'</span>'
       + (line ? '<span class="g-rec">'+esc(line)+'</span>' : '')
