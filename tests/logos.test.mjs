@@ -17,7 +17,7 @@ const TEAMS = {
   "van-nhl": {id:"van-nhl", home:"NHL", city:"Vancouver", name:"Canucks", abbr:"VAN", tz:"PT", color:"#00205B", comps:["NHL"]}
 };
 const allTeams = Object.values(TEAMS);`;
-const page = loadFromPage(["esc", "norm", "feedKey", "staticTeam", "espnTeamObj", "logoPath", "noteLogo", "logoHtml", "LOGOS", "BAD_LOGOS"], PREAMBLE);
+const page = loadFromPage(["esc", "norm", "feedKey", "staticTeam", "espnTeamObj", "logoPath", "noteLogo", "logoHtml", "logoPair", "LOGOS", "BAD_LOGOS"], PREAMBLE);
 
 const SAMPLES = [
   ["https://a.espncdn.com/i/teamlogos/nhl/500/scoreboard/wsh.png", "nhl/500/scoreboard/wsh.png"],
@@ -109,27 +109,36 @@ test("no logo: none for a team without one, none once it failed to load, none wh
 test("rows and the game window draw the logo; tennis, cycling and rugby rows do not", () => {
   const src = read("../src/page.html");
   const body = name => new RegExp("function " + name + "\\([^)]*\\)\\{[\\s\\S]*?\\n\\}").exec(src)[0];
-  assert.match(body("gameRow"), /const logo = logoHtml\(t, 26\);/);
+  assert.match(body("gameRow"), /const logos = logoPair\(o\.a, o\.b, 26\);/);
   assert.match(body("gameRow"), /\(logo\?" has-logo":""\)/);
-  assert.match(body("gameDetail"), /logoHtml\(t, 44, "sd-logo"\)/);
+  assert.match(body("gameDetail"), /const logos = logoPair\(o\.a, o\.b, 44, "sd-logo"\);/);
   for(const fn of ["tennisRow", "eventRow", "rugbyRow", "tennisDetail", "eventDetail"])
-    assert.doesNotMatch(body(fn), /logoHtml/, fn);
+    assert.doesNotMatch(body(fn), /logoHtml|logoPair/, fn);
 });
 
-test("a logo that fails to load is hidden, not left as a broken image", () => {
+test("when only one side has a logo the other gets an empty box, so the names stay level", () => {
+  const van = {logo:"nhl/500/scoreboard/van.png"}, none = {name:"Bradford City"};
+  const [a, b] = page.logoPair(van, none, 26);
+  assert.match(a, /^<img class="g-logo"/);
+  assert.equal(b, '<span class="g-logo" aria-hidden="true"></span>');
+  assert.deepEqual(page.logoPair(none, none, 26), ["", ""], "neither side has one: nothing is drawn and the row keeps its old height");
+  assert.equal(page.logoPair(none, van, 44, "sd-logo")[0], '<span class="g-logo sd-logo" aria-hidden="true"></span>');
+  assert.match(styleText(), /\.g-logo\{display:inline-block;width:22px;height:22px/, "the empty box holds its size like the image does");
+});
+
+test("a logo that fails to load is blanked in place, not left as a broken image", () => {
   const src = read("../src/page.html");
-  assert.match(src, /document\.addEventListener\("error", e => \{[\s\S]*?BAD_LOGOS\.add\(el\.getAttribute\("data-logo"\)\);\s*el\.hidden = true;\s*\}, true\);/,
-    "error events do not bubble, so the listener is on the capture phase");
-  assert.match(styleText(), /\.g-logo\[hidden\]\{display:none\}/, "the class's own display rule must not undo [hidden]");
+  assert.match(src, /document\.addEventListener\("error", e => \{[\s\S]*?BAD_LOGOS\.add\(el\.getAttribute\("data-logo"\)\);\s*el\.style\.visibility = "hidden";\s*\}, true\);/,
+    "error events do not bubble, so the listener is on the capture phase; the box keeps its space");
 });
 
 test("on a phone the logo sits over the name, both centred", () => {
   const css = styleText();
   assert.match(css, /\.game\.matchup \.g-team\{display:flex;flex-direction:column;align-items:center/, "the name's own column, which the logo joins");
-  assert.match(css, /\.game\.matchup \.g-team\.has-logo\{gap:3px;padding-top:6px\}/, "air between the time-and-league line and the logo");
+  assert.match(css, /\.game\.matchup \.g-team\.has-logo\{gap:3px;padding-top:12px\}/, "air between the time-and-league line and the logo");
   assert.match(css, /\.game\.matchup \.g-logo\{width:26px;height:26px;margin:0\}/);
   assert.doesNotMatch(css, /row-reverse/, "no side-by-side leftovers");
-  assert.match(css, /\.g-logo\{width:22px;height:22px;object-fit:contain;flex:none/, "beside the name on a wide screen");
+  assert.match(css, /\.g-logo\{display:inline-block;width:22px;height:22px;object-fit:contain;flex:none/, "beside the name on a wide screen");
   assert.match(css, /\.sd-logo\{width:44px;height:44px/);
   assert.match(css, /:root\[data-theme="dark"\] \.g-logo\{filter:drop-shadow/, "a dark logo keeps an edge on a dark background");
 });

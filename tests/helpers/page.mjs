@@ -69,7 +69,7 @@ const MATCHUP_HELPERS = ["teamNameHtml", "midScore", "matchupLabel"];
 const NEEDS_MATCHUP = new Set(["gameRow", "rugbyRow", "matchupLabel"]);
 /* Anything that makes a team from a feed notes its logo, and anything
    that draws a team's name may draw the logo beside it. */
-const LOGO_HELPERS = ["LOGO_BASE", "LOGO_SIZED", "BAD_LOGOS", "LOGOS", "logoPath", "noteLogo", "logoHtml"];
+const LOGO_HELPERS = ["LOGO_BASE", "LOGO_SIZED", "BAD_LOGOS", "LOGOS", "logoPath", "noteLogo", "logoHtml", "logoPair"];
 const NEEDS_LOGOS = new Set(["gameRow", "gameDetail", "staticTeam", "espnTeamObj", "loadStatic", "logoHtml", "noteLogo"]);
 const FEED_KEY = ["norm", "feedKey"];
 const NEEDS_FEED_KEY = new Set(["attachTables", "staticTeam"]);

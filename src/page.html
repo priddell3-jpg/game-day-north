@@ -807,8 +807,7 @@ main{padding:22px 0 80px}
 /* A team's logo: small beside the name on a row, larger over it in the
    game window. On a dark background a hairline of light around the shape
    keeps a navy or black logo from sinking into it. */
-.g-logo{width:22px;height:22px;object-fit:contain;flex:none;vertical-align:-5px;margin-right:6px}
-.g-logo[hidden]{display:none}
+.g-logo{display:inline-block;width:22px;height:22px;object-fit:contain;flex:none;vertical-align:-5px;margin-right:6px}
 .g-team.dim .g-logo{opacity:.75}
 /* The record lines up under the name, not under the logo. */
 .g-team.has-logo + .g-rec{padding-left:28px}
@@ -916,7 +915,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
   .game.matchup .g-name{display:block;text-wrap:balance;hyphens:none}
   /* The logo sits over the name, both centred, like the game window,
      with a little air between it and the time-and-league line above. */
-  .game.matchup .g-team.has-logo{gap:3px;padding-top:6px}
+  .game.matchup .g-team.has-logo{gap:3px;padding-top:12px}
   .game.matchup .g-logo{width:26px;height:26px;margin:0}
   /* Simpler, after the first round of feedback: no countdown before a
      game, and records, venue, stage and series move into the game's
@@ -4719,6 +4718,13 @@ function logoHtml(t, px, cls){
   return '<img class="g-logo'+(cls ? " "+cls : "")+'" src="'+esc(LOGO_SIZED+t.logo+"&w="+n+"&h="+n)+'" data-logo="'+esc(t.logo)
     + '" alt="" width="'+px+'" height="'+px+'" loading="lazy" decoding="async">';
 }
+/* The two logos of one game. When only one side has a logo, the other
+   gets an empty box of the same size, so the two names still sit level. */
+function logoPair(a, b, px, cls){
+  const la = logoHtml(a, px, cls), lb = logoHtml(b, px, cls);
+  const gap = '<span class="g-logo'+(cls ? " "+cls : "")+'" aria-hidden="true"></span>';
+  return (la || lb) ? [la || gap, lb || gap] : ["", ""];
+}
 /* The score between the two names, for the side-by-side phone layout:
    away first like the names, the winner's figure at full strength. */
 function midScore(sc, live, final){
@@ -5227,9 +5233,9 @@ function gameRow(g, now){
      the record already counts that game, so showing it anywhere would
      announce the result the person asked not to see. The judgement is
      per team and made once per render, in spoiledTeams above. */
-  const side = (t, mine, tbd) => {
+  const logos = logoPair(o.a, o.b, 26);
+  const side = (t, mine, tbd, logo) => {
     const line = (t && SPOILED.has(t.id)) ? null : recordLine(t, g.comp);
-    const logo = logoHtml(t, 26);
     return '<span class="g-side">'
       + '<span class="g-team'+(mine?"":" dim")+(tbd?" tbd":"")+(logo?" has-logo":"")+'">'+logo+teamNameHtml(t, g.comp)+'</span>'
       + (line ? '<span class="g-rec">'+esc(line)+'</span>' : '')
@@ -5237,10 +5243,10 @@ function gameRow(g, now){
   };
   const scored = !!(reveal && st.score && (st.status === "final" || st.status === "live"));
   const teams = '<div class="g-teams'+(scored ? " scored" : "")+'">'
-    + side(o.a, mineA, !o.a)
+    + side(o.a, mineA, !o.a, logos[0])
     + '<span class="at">'+o.sep+'</span>'
     + (scored ? midScore(scoreFor(g, st), st.status === "live", st.status === "final") : '')
-    + side(o.b, mineB, !o.b) + '</div>';
+    + side(o.b, mineB, !o.b, logos[1]) + '</div>';
 
   const meta = '<div class="g-meta">'
     + '<span class="lg-tag" style="background:'+c.color+'">'+esc(c.short)+'</span>'
@@ -5435,9 +5441,10 @@ function gameDetail(g, now){
   if(ts.state==="tbd") o.a = null;
   const reveal = showScores || revealed.has(g.id);
   const scored = !!(reveal && st.score && (st.status==="final" || st.status==="live"));
-  const side = t => {
+  const logos = logoPair(o.a, o.b, 44, "sd-logo");
+  const side = (t, logo) => {
     const line = (t && SPOILED.has(t.id)) ? null : recordLine(t, g.comp);
-    return '<div class="sd-side">'+logoHtml(t, 44, "sd-logo")+'<span class="sd-name">'+teamNameHtml(t, g.comp)+'</span>'
+    return '<div class="sd-side">'+logo+'<span class="sd-name">'+teamNameHtml(t, g.comp)+'</span>'
       + (line ? '<span class="sd-rec">'+esc(line)+'</span>' : '') + '</div>';
   };
   const mid = scored ? midScore(scoreFor(g, st), st.status==="live", st.status==="final")
@@ -5461,7 +5468,7 @@ function gameDetail(g, now){
   const on = alerts.has(g.id);
   return sheetHead(c, g.stage)
     + '<h2 class="vh" id="sheetTitle">'+esc(matchupLabel(g))+'</h2>'
-    + '<div class="sd-teams'+(scored ? " scored" : "")+'">'+side(o.a)+mid+side(o.b)+'</div>'
+    + '<div class="sd-teams'+(scored ? " scored" : "")+'">'+side(o.a, logos[0])+mid+side(o.b, logos[1])+'</div>'
     + '<p class="sd-status'+(st.status==="live" ? " live" : "")+'">'+status+'</p>'
     + detailsBlock(g, now)
     /* The rights note is written for whoever maintains the table (sources,
@@ -7150,14 +7157,15 @@ function toggleRaceFollow(id){
 appMenuToggle.addEventListener("click",()=>setAppMenu(appMenu.hidden));
 document.addEventListener("click",e=>{ if(!appMenu.hidden && !e.target.closest(".brand")) setAppMenu(false); });
 /* A logo that will not load (no connection, or a team whose file ESPN
-   has moved) is taken out of the row rather than left as a broken-image
-   box, and not asked for again until the page is reopened. Error events
-   do not bubble, so this listens on the way down. */
+   has moved) is blanked rather than left as a broken-image box, keeping
+   its space so the two names stay level, and is not asked for again
+   until the page is reopened. Error events do not bubble, so this
+   listens on the way down. */
 document.addEventListener("error", e => {
   const el = e.target;
   if(!el || el.tagName !== "IMG" || !el.classList.contains("g-logo")) return;
   BAD_LOGOS.add(el.getAttribute("data-logo"));
-  el.hidden = true;
+  el.style.visibility = "hidden";
 }, true);
 document.addEventListener("keydown",e=>{
   if(e.key!=="Escape") return;
