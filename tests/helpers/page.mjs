@@ -10,10 +10,11 @@ import { createRequire } from "node:module";
    tests evaluate the page that ships rather than one whose manifest is
    still the empty placeholder. */
 const require_ = createRequire(import.meta.url);
-const { inlineManifest } = require_("../../scripts/lib/inline.cjs");
-const SRC = inlineManifest(
+const { inlineManifest, inlineRights } = require_("../../scripts/lib/inline.cjs");
+const SRC = inlineRights(inlineManifest(
   readFileSync(new URL("../../src/page.html", import.meta.url), "utf8"),
-  readFileSync(new URL("../../data/teams.json", import.meta.url), "utf8"));
+  readFileSync(new URL("../../data/teams.json", import.meta.url), "utf8")),
+  readFileSync(new URL("../../data/rights.json", import.meta.url), "utf8"));
 
 function declarationOf(name){
   // [async] function NAME(...) { ... }  — closing brace at column 0
@@ -49,8 +50,41 @@ function declarationOf(name){
    not. */
 const MANIFEST_DECL = declarationOf("TEAM_MANIFEST");
 
+/* The rights tables are built from the inlined rights document when the
+   page starts, so asking for any of them brings in what builds them, in
+   the order the page declares it. */
+const RIGHTS_BASE = ["RIGHTS_BUNDLED", "compileRights", "RIGHTS_STATE"];
+const RIGHTS_FAMILY = new Set(["SERVICES", "CARRIER_SERVICE", "SRC", "RIGHTS", "CHECKED", "adoptRights", "resolveRights"]);
+
+/* loadStatic hands data.json's rights to adoptRights, which refills the
+   tables in place, so evaluating it needs all of them. */
+const RIGHTS_TABLES = ["SERVICES", "CARRIER_SERVICE", "SRC", "RIGHTS", "CHECKED", "adoptRights"];
+/* resolveRights reads every game on the Eastern clock (rightsClock), so
+   it brings the zone helpers that clock is built from. */
+const RIGHTS_CLOCK = ["ZONE_IANA", "_zoneFmt", "zoneParts", "listingDay", "rightsClock"];
+
+/* A matchup row writes its names, separator and middle score through
+   these, and the tables file a club with no id of ours under feedKey. */
+const MATCHUP_HELPERS = ["teamNameHtml", "midScore", "matchupLabel"];
+const NEEDS_MATCHUP = new Set(["gameRow", "rugbyRow", "matchupLabel"]);
+/* Anything that makes a team from a feed notes its logo, and anything
+   that draws a team's name may draw the logo beside it. */
+const LOGO_HELPERS = ["LOGO_BASE", "LOGO_SIZED", "BAD_LOGOS", "LOGOS", "logoPath", "noteLogo", "logoHtml", "logoPair"];
+const NEEDS_LOGOS = new Set(["gameRow", "gameDetail", "staticTeam", "espnTeamObj", "loadStatic", "logoHtml", "noteLogo"]);
+const FEED_KEY = ["norm", "feedKey"];
+const NEEDS_FEED_KEY = new Set(["attachTables", "staticTeam"]);
+
 export function loadFromPage(names, preamble = ""){
-  const wanted = names.filter(n => n !== "TEAM_MANIFEST");
+  const needsRights = names.some(n => RIGHTS_FAMILY.has(n) || RIGHTS_BASE.includes(n)) || names.includes("loadStatic");
+  const base = [...(!needsRights ? [] : [...RIGHTS_BASE, ...(names.includes("loadStatic") ? RIGHTS_TABLES : []),
+    ...(names.includes("resolveRights") ? RIGHTS_CLOCK : [])]),
+    ...(names.some(n => NEEDS_FEED_KEY.has(n)) ? FEED_KEY : []),
+    ...(names.some(n => NEEDS_LOGOS.has(n)) ? LOGO_HELPERS : []),
+    ...(names.some(n => NEEDS_MATCHUP.has(n)) ? MATCHUP_HELPERS : [])]
+    /* Not what the caller asked for by name, nor what its preamble already
+       declares for itself. */
+    .filter(n => !names.includes(n) && !new RegExp("\\b(?:const|let|var|function)\\s+" + n + "\\b").test(preamble));
+  const wanted = [...base, ...names.filter(n => n !== "TEAM_MANIFEST")];
   const body = wanted.map(declarationOf).join("\n\n");
   const factory = new Function(preamble + "\n" + MANIFEST_DECL + "\n" + body
     + "\nreturn {" + names.join(",") + "};");

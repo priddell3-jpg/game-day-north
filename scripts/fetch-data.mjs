@@ -45,6 +45,8 @@ import { MAX_LIMIT, planRanges, planDays, splitRange, dateKey, compFloorProblems
 import { disputeKickoffs, unknownSides } from "./lib/nations.mjs";
 import { normalizeTennis, normalizeRankings, KEEP_COMPLETED_DAYS as TENNIS_BACK_DAYS,
          HORIZON_DAYS as TENNIS_FORWARD_DAYS } from "./lib/tennis.mjs";
+import { readRights, rightsProblems } from "./lib/rights.cjs";
+import { TEAM_LOGOS, logoPath } from "./lib/logos.mjs";
 
 /* Every club this build knows about, and every name each answers to.
    One committed file, shared with the page, so the two cannot drift —
@@ -364,6 +366,8 @@ function parseEvent(ev, comp){
   const num = v => { const n = parseInt(String(v==null?"":v).replace(/[^0-9-]/g,""),10); return Number.isNaN(n)?null:n; };
   const side = c => {
     const t = c.team;
+    /* ESPN's own logo for the team, as a checked path; see lib/logos.mjs. */
+    const logo = TEAM_LOGOS ? logoPath(t.logo) : "";
     return { id: idFor(t.displayName),
              name: t.displayName || t.name || "", abbr: (t.abbreviation||"?").slice(0,4),
              /* ESPN's team.location is the club's own label, and for
@@ -373,7 +377,8 @@ function parseEvent(ev, comp){
                 page gets a location from: that comes from venueOf above,
                 which is a fact about the fixture. */
              city: t.location || "",
-             color: t.color ? "#"+String(t.color).replace("#","") : null };
+             color: t.color ? "#"+String(t.color).replace("#","") : null,
+             ...(logo ? {logo} : {}) };
   };
   const sh = num(H.score && H.score.displayValue != null ? H.score.displayValue : H.score);
   const sa = num(A.score && A.score.displayValue != null ? A.score.displayValue : A.score);
@@ -651,7 +656,7 @@ try{ previous = JSON.parse(readFileSync(new URL("../data.json", import.meta.url)
    yield nothing, having no rider podium to report.
    ============================================================ */
 const WIKI_API = "https://en.wikipedia.org/w/api.php";
-const WIKI_UA = "GameDayNorth/1.0 (personal sports schedule; github.com/priddell3-jpg/game-day-north)";
+const WIKI_UA = "IsItOn/1.0 (personal sports schedule; github.com/priddell3-jpg/game-day-north)";
 const CYCLING_SOURCES = [
   {name:"Vuelta a España",
    /* the race's own promotional site publishes the day's timetable —
@@ -1457,6 +1462,27 @@ if(floorProblems.length){
   process.exit(1);
 }
 
+/* The Canadian rights table travels in this file so a fix reaches
+   installed apps without a new build (see scripts/lib/rights.cjs). It is
+   never fatal: a scoreboard refresh must not stop because a rights edit
+   has a typo. A document that fails the check is not published; the last
+   good copy from the previous file is carried instead, and the problems
+   are named in the log and counted in the file. */
+let rightsOut = null;
+let rightsIssues = [];
+try{
+  const doc = readRights();
+  rightsIssues = rightsProblems(doc);
+  if(!rightsIssues.length) rightsOut = doc;
+}catch(e){
+  rightsIssues = ["data/rights.json could not be read: " + (e && e.message || e)];
+}
+if(rightsIssues.length){
+  console.error("data/rights.json was not published; carrying the previous copy. Problems:\n  "
+    + rightsIssues.join("\n  "));
+  rightsOut = (previous && previous.rights) || null;
+}
+
 /* Don't rewrite the file just to move a timestamp. The build stamps
    `generated`, which differs on every run, so writing unconditionally
    meant a commit and a site rebuild every time — including all through
@@ -1470,7 +1496,10 @@ const standingsSame = previous && JSON.stringify(previous.standings || []) === J
 const tablesSame = previous && JSON.stringify(previous.tables || []) === JSON.stringify(tables);
 const tennisSame = previous && JSON.stringify(previous.tennis || {matches:[],tournaments:[]}) === JSON.stringify(tennisOut);
 const calendarSame = previous && JSON.stringify(previous.cyclingCalendar || []) === JSON.stringify(cyclingCalendar);
-if(previous && calendarSame && cyclingSame && rugbySame && standingsSame && tablesSame && tennisSame &&
+/* A rights-only edit must still be written, or it would wait for the
+   next scoreboard change to reach anyone. */
+const rightsSame = previous && JSON.stringify(previous.rights || null) === JSON.stringify(rightsOut);
+if(previous && calendarSame && cyclingSame && rugbySame && standingsSame && tablesSame && tennisSame && rightsSame &&
    JSON.stringify(previous.fixtures) === JSON.stringify(fixtures)){
   const age = now - (Date.parse(previous.generated) || 0);
   if(age < MAX_AGE){
@@ -1486,6 +1515,9 @@ const out = {
   generated: new Date(now).toISOString(),
   window: { from: new Date(now - BACK*DAY).toISOString(), to: new Date(now + FORWARD*DAY).toISOString() },
   source: "ESPN public scoreboard API",
+  /* Present only when team logos are switched off (lib/logos.mjs): the
+     page then stops showing the ones it reads from ESPN directly too. */
+  ...(TEAM_LOGOS ? {} : {logos:false}),
   counts: { fixtures: fixtures.length, withScore, byComp, requests: calls, failed: failures,
             /* Which form each competition's window was fetched by. "ranged"
                is one request; "per-day" is one per day, the fallback the
@@ -1532,7 +1564,10 @@ const out = {
             /* Stage races the calendar holds without a stage list, and
                sources the season check could not read. */
             missingStages, cyclingCalendar: cyclingCalendar.length, calendarProblems,
-            wikiRequests: wikiCalls },
+            wikiRequests: wikiCalls,
+            /* Problems that kept this run's data/rights.json out of the
+               file. Zero means `rights` below is the committed table. */
+            rightsProblems: rightsIssues.length },
   fixtures,
   cycling: cyclingOut,
   /* The season's races, read from Wikipedia. The page prefers these to
@@ -1548,7 +1583,12 @@ const out = {
      question and are read by different code. A Race card reads
      `standings`; the record under a team name reads this. */
   tables,
-  tennis: tennisOut
+  tennis: tennisOut,
+  /* Which Canadian service carries each game: data/rights.json, comments
+     stripped. The page prefers this copy to the one built into it unless
+     its own is newer, so a rights fix reaches the iOS app without a
+     review. */
+  rights: rightsOut
 };
 writeFileSync(new URL("../data.json", import.meta.url), JSON.stringify(out) + "\n");
 console.log("Wrote data.json — " + fixtures.length + " fixtures, " + withScore + " with scores, " +

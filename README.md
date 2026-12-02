@@ -1,4 +1,6 @@
-# Game Day North
+# Is It On?
+
+Is It On? was called Game Day North until November 2026. Some identifiers keep the old name on purpose, so existing installs keep their settings and saved games: the bundle ID (`com.priddell.gamedaynorth`), the `gdn.*` storage keys, the iOS cache folder, the repository name and the `game-day-north` web address.
 
 A single-page tracker for which of your teams are playing, and **which Canadian service each game is actually on**.
 
@@ -20,7 +22,11 @@ Everything is per-viewer: teams, services and the score toggle live in `localSto
 
 ## Competitions, not leagues
 
-Broadcast rights attach to a **competition**, not a team. Liverpool in one season plays the Premier League (Fubo), the Champions League (DAZN), the League Cup (DAZN) and the FA Cup (no confirmed Canadian carrier). Modelling carriage per league gets that wrong, so `RIGHTS` is an ordered rules table keyed on competition, stage and matchday, first match wins.
+Broadcast rights attach to a **competition**, not a team. Liverpool in one season plays the Premier League (Fubo), the Champions League (DAZN), the League Cup (DAZN) and the FA Cup (no confirmed Canadian carrier). Modelling carriage per league gets that wrong, so the rights table is an ordered list of rules keyed on competition, stage and matchday, first match wins.
+
+**The table is data, in `data/rights.json`, and it reaches installed apps without a new build.** `build.js` inlines the file into the page, so every build of the website and the iOS app carries a copy, and `scripts/fetch-data.mjs` copies it into `data.json` under `rights`. The page adopts that copy on load (`adoptRights`) unless the copy it was built with is newer, judged by the newest `checked` date in each. A rights fix is therefore one edit to one file: merge it and the refresh job, which runs on any push touching `data/rights.json`, publishes it to the website and to every iPhone on their next data refresh, with no App Store review.
+
+A rule's conditions are plain fields — `teams`, `day` (the Eastern listing date), `dow`, `hourFrom`, `stage`, `tournamentIs`, `tournamentHas`, `major` — listed at the top of the file. Nothing downloaded is ever run: the page turns those fields into tests with its own code. A rule using a condition an older app does not know is skipped by that app rather than half-applied, so adding a condition can never make an old build match more games than the rule meant. The file is checked strictly by `scripts/lib/rights.cjs` in the tests, in `build.js` (which refuses to build) and in the data job (which refuses to publish it and carries the previous copy instead, naming the problems in its log and in `counts.rightsProblems`). Set a per-row `checked` on the rows you verify and leave the top-level date alone. Never rename a service id: viewers' service choices are stored by id.
 
 Every row carries a confidence level and a source:
 
@@ -693,7 +699,9 @@ At cold launch the Xcode console prints one `JS Eval error A JavaScript exceptio
 
 On iOS, `data.json` refreshes from `https://game-day-north.vercel.app/data.json`. A validated response replaces the last-known-good copy in the app's Library directory. If that request fails, the app opens the saved copy; if there is no saved copy yet, it opens the snapshot bundled with the app. The page always displays the source and the payload's own `generated` freshness. ESPN and World Rugby JSON requests use Capacitor's native HTTP API, so the `capacitor://localhost` WebView does not depend on cross-origin browser permissions. External web links open through the system browser.
 
-Preferences keep their existing `gdn.*` localStorage keys under Capacitor's stable local origin. Share links retain the same hash format and use the public Game Day North URL rather than a local `capacitor://` address.
+Preferences keep their existing `gdn.*` localStorage keys under Capacitor's stable local origin. Share links retain the same hash format and use the public web URL rather than a local `capacitor://` address.
+
+Game-time alerts are an iOS-only setting, "Remind me about my teams' games", in the My teams drawer; it is off by default, kept in `gdn.remind`, and hidden on the website. A "When" choice under it (`gdn.remind.when`) picks the timing: the morning of the game, or 3 hours, 2 hours, 1 hour (the default) or 30 minutes before. "The morning of" is one summary at 8 a.m. on the phone's clock for each day a followed team plays, listing that day's games from 8 a.m. to 8 a.m. the next day, so an early kickoff is in the previous morning's summary. They are local notifications (`@capacitor/local-notifications`): the page works out the list and the phone fires each one itself, so there is no push service, no token and nothing sent anywhere. iOS is asked for permission only when the setting is turned on, never at launch. The list covers every upcoming game of a followed team in the next 14 days, hidden competitions skipped, nearest first, capped at 50 because iOS keeps at most 64 pending; it is replaced whole (cancel everything pending, schedule what is true now) after each schedule load, on return to the app, when the timing changes and when a saved choice changes it. A reminder reads "<Away> at <Home>" and "Starts in 1 hour · on <carriers>" from the rights table, in its own confidence, and never carries a score. `window.GDNNative.alerts` in `src/native-bridge.js` is the whole native surface (`status`, `request`, `replace`, `clear`), and `src/alert-list.mjs` is the check every list passes before anything is cancelled or scheduled.
 
 ### Hosting and security boundaries
 
@@ -711,7 +719,7 @@ Settings → Pages → deploy from `main`, folder `/ (root)`. `index.html` is co
 
 ## Keeping it current
 
-A scheduled task refreshes `LIVE_FIXTURES` daily and re-checks the rights table weekly against primary sources. That matters more than it sounds: 2026-27 is the first season of a new 12-year Rogers deal, so Hockey Night in Canada is no longer on CBC, Sportsnet has Saturday and Monday, and Prime Video has Wednesday nights exclusively. Any model of Canadian hockey built on the previous decade is wrong right now.
+A scheduled task refreshes `LIVE_FIXTURES` daily and re-checks the rights table (`data/rights.json`) weekly against primary sources. That matters more than it sounds: 2026-27 is the first season of a new 12-year Rogers deal, so Hockey Night in Canada is no longer on CBC, Sportsnet has Saturday and Monday, and Prime Video has Wednesday nights exclusively. Any model of Canadian hockey built on the previous decade is wrong right now.
 
 ## Roadmap
 

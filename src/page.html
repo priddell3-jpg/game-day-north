@@ -1,4 +1,4 @@
-<title>Game Day North</title>
+<title>Is It On?</title>
 <style>
 @font-face{
   font-family:"Archivo";font-style:normal;font-weight:400 900;font-stretch:62% 125%;font-display:swap;
@@ -188,6 +188,24 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .drawer-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .drawer-head h2{margin:0;font-size:14px;font-weight:800;font-stretch:118%;letter-spacing:-.1px}
 .drawer-head .count{font-family:var(--mono);font-size:11px;color:var(--muted)}
+/* The reminder switch: iOS app only, so it is hidden until the page has
+   found the native bridge. One row, a switch on the right, and a line
+   under it that appears only when iOS is refusing to deliver. */
+.remind{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.remind-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;
+  padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer}
+.remind-switch{flex:none;width:42px;height:26px;border-radius:999px;background:var(--line-strong);position:relative;transition:background .15s}
+.remind-switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);transition:transform .15s}
+.remind-btn[aria-checked="true"] .remind-switch{background:var(--accent)}
+.remind-btn[aria-checked="true"] .remind-switch::after{transform:translateX(16px)}
+.remind-note{margin:6px 0 2px;font-size:12px;line-height:1.45;color:var(--muted)}
+.remind-when[hidden]{display:none}
+.remind-when{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;
+  border-top:1px solid var(--line);margin-top:6px;padding-top:6px;font-size:13px;color:var(--ink-2)}
+/* 16px: the picker only appears in the iPhone app, and iOS zooms the
+   page on focus into anything smaller and never zooms back. */
+.remind-when select{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;
+  background:var(--surface-2);color:var(--ink);max-width:62%}
 .search{
   margin-left:auto;padding:6px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);
   font:inherit;font-size:13px;color:var(--ink);min-width:180px;
@@ -446,6 +464,8 @@ main{padding:22px 0 80px}
 }
 .note b{font-weight:800;font-stretch:112%}
 .note code{font-family:var(--mono);font-size:12px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.note-legal{display:block;margin-top:8px;color:var(--muted)}
+.note-legal a{color:var(--accent)}
 
 @media (max-width:760px){
   .wrap{
@@ -777,13 +797,153 @@ main{padding:22px 0 80px}
   .svc-name{font-size:12px}
   .rights-tbl th,.rights-tbl td{padding:8px 12px}
 }
+/* Side by side on a phone, the same shape on every matchup row: away
+   on the left, home on the right, "at" or the score between them. The
+   countdown or clock moves up beside the time so the two teams get the
+   whole width. It replaces a row that sat the teams on one line when both
+   names happened to fit and wrapped them when they did not, so that
+   neighbouring rows came out in different shapes. */
+.g-name{display:inline}
+/* A team's logo: small beside the name on a row, larger over it in the
+   game window. On a dark background a hairline of light around the shape
+   keeps a navy or black logo from sinking into it. */
+.g-logo{display:inline-block;width:22px;height:22px;object-fit:contain;flex:none;vertical-align:-5px;margin-right:6px}
+.g-team.dim .g-logo{opacity:.75}
+/* The record lines up under the name, not under the logo. */
+.g-team.has-logo + .g-rec{padding-left:28px}
+.sd-logo{width:44px;height:44px;margin:0 0 2px;vertical-align:0}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .g-logo{filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px rgba(255,255,255,.85))} }
+:root[data-theme="dark"] .g-logo{filter:drop-shadow(0 0 .7px #fff) drop-shadow(0 0 .7px rgba(255,255,255,.85))}
+.mid-score{display:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.g-open{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;
+  border:0;padding:0;background:none;font:inherit}
+.g-open:focus-visible{position:static;width:auto;height:auto;clip:auto;overflow:visible;order:7;
+  font-size:12px;font-weight:600;color:var(--accent);padding:4px 0}
+.game[data-game-id]{cursor:pointer}
+.game[data-game-id]:active{background:var(--surface-2)}
+html.sheet-open,html.sheet-open body{overflow:hidden}
+.sheet-back{position:fixed;inset:0;z-index:80;background:rgba(10,14,24,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet-back[hidden]{display:none}
+.sheet{width:100%;max-width:460px;max-height:86vh;overflow:auto;background:var(--surface);color:var(--ink);
+  border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);outline:none;
+  padding:10px 18px calc(18px + env(safe-area-inset-bottom))}
+@media (min-width:761px){ .sheet-back{align-items:center} .sheet{border-radius:16px;padding-bottom:18px} }
+.sd-head{display:flex;align-items:center;gap:8px;min-height:44px}
+.sd-stage{font-size:12px;color:var(--muted)}
+.sd-close{margin-left:auto;width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:26px;line-height:1;margin-right:-10px}
+.sd-teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;padding:6px 0 2px}
+.sd-side{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;min-width:0}
+.sd-name{font-size:18px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.sd-name .g-name{display:block;text-wrap:balance;hyphens:none}
+.sd-rec{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.sd-teams .at{font-size:13px;color:var(--muted);text-transform:none;letter-spacing:0}
+.sd-teams .mid-score{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:28px;font-weight:500;
+  font-variant-numeric:tabular-nums;color:var(--muted)}
+.sd-teams .mid-score b{font-weight:500}
+.sd-teams .mid-score b.win{color:var(--ink);font-weight:700}
+.sd-teams .mid-score i{font-style:normal;font-weight:400}
+.sd-teams .mid-score.live,.sd-teams .mid-score.live b{color:var(--live);font-weight:600}
+.sd-status{text-align:center;margin:4px 0 12px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.sd-status.live{color:var(--live)}
+.sd-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;margin:0 0 16px;padding:12px 0 0;border-top:1px solid var(--line)}
+.sd-facts dt{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+.sd-facts dd{margin:0;font-size:14px;line-height:1.35}
+.sd-watch{display:flex;flex-wrap:wrap;gap:4px 12px}
+.sd-loading,.sd-none{text-align:center;font-size:13px;color:var(--muted);margin:0 0 14px}
+.sd-details{margin:0 0 14px}
+.sd-line-wrap{overflow-x:auto;margin:0 0 10px}
+.sd-line{border-collapse:collapse;margin:0 auto;font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+.sd-line th,.sd-line td{padding:3px 6px;text-align:center}
+.sd-line thead th{font-weight:500;color:var(--muted);font-size:10.5px}
+.sd-line tbody th{text-align:left;font-weight:600;padding-right:10px}
+.sd-line .sd-r{border-left:1px solid var(--line);padding-left:10px}
+.sd-line .sd-x{font-weight:600}
+.sd-notes{text-align:center;font-family:var(--mono);font-size:12px;color:var(--ink-2);margin:0 0 10px}
+.sd-h{font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+  margin:14px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
+.sd-events,.sd-stand{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.sd-events li{display:grid;grid-template-columns:4.6em 3.2em minmax(0,1fr);gap:6px;align-items:baseline;font-size:13.5px;line-height:1.3}
+.sd-when{font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
+.sd-abbr{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink-2)}
+.sd-tag{font-family:var(--mono);font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);
+  border:1px solid var(--line-strong);border-radius:4px;padding:0 4px;margin-left:4px;white-space:nowrap}
+.sd-tag.red{color:#fff;background:#c62828;border-color:#c62828}
+.sd-more{display:block;margin:8px auto 0;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--line-strong);
+  background:transparent;color:var(--ink);font:inherit;font-size:13px}
+.sd-stand li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:6px;font-size:13.5px;line-height:1.3}
+.sd-stand li:not(:has(.sd-abbr)){grid-template-columns:minmax(0,1fr)}
+.sd-side.lost .sd-name{color:var(--muted);font-weight:500}
+.sd-line sup{font-size:8px;margin-left:1px;color:var(--muted)}
+.sd-teams.sd-solo{grid-template-columns:minmax(0,1fr)}
+.sd-form{display:flex;gap:4px}
+.sd-form b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;font-family:var(--mono);font-size:11px;font-weight:700;color:#fff}
+.sd-form b.w{background:#2e7d32}.sd-form b.l{background:#c62828}.sd-form b.d{background:#757575}
+.sd-stats{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.sd-stats thead th{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ink-2);padding:0 0 4px}
+.sd-stats td{width:30%;text-align:center;font-family:var(--mono);font-weight:600;padding:4px 0}
+.sd-stats tbody th{font-weight:400;color:var(--muted);font-size:12.5px;text-align:center}
+.sd-save{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;border-radius:12px;
+  border:1px solid var(--line-strong);background:transparent;color:var(--ink);font:inherit;font-weight:600;font-size:15px}
+.sd-save[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.sd-save svg{width:18px;height:18px}
+@media (max-width:760px){
+  /* Condensed: the time, countdown and save button share the top line;
+     the competition, place and carriers share the bottom one. The save
+     button keeps its 44px target, overlapping the padding rather than
+     adding to the row's height. */
+  .game.matchup{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;padding:7px 10px 8px}
+  .game.matchup .g-match{display:contents}
+  /* Top line: time and league, then the score state and the save button.
+     The league sits beside the time so it is the first thing read; the
+     bottom line is only where to watch. */
+  .game.matchup .g-time{order:1;flex:0 0 auto}
+  .game.matchup .g-meta{order:2;flex:1 1 auto;min-width:0;gap:6px;font-size:11px}
+  .game.matchup .g-score{order:3;flex:none}
+  .game.matchup .bell{order:4;flex:none}
+  .game.matchup .g-teams{order:5;flex:1 0 100%}
+  .game.matchup .g-watch{order:6;flex:1 0 100%;gap:3px 10px}
+  .game.matchup .svc{font-size:11.5px}
+  .game.matchup .bell{align-self:center;margin:-12px -8px -12px 0}
+  .game.matchup .g-time{font-size:11px}
+  .game.matchup .g-score{flex-direction:row;align-items:baseline;gap:6px;align-self:center;min-width:0}
+  .game.matchup .g-teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    align-items:start;gap:8px;padding:1px 0}
+  .game.matchup .g-side{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+  .game.matchup .g-team{display:flex;flex-direction:column;align-items:center;gap:0;
+    white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:15px;line-height:1.15}
+  .game.matchup .g-name{display:block;text-wrap:balance;hyphens:none}
+  /* The logo sits over the name, both centred, like the game window,
+     with a little air between it and the time-and-league line above. */
+  .game.matchup .g-team.has-logo{gap:3px;padding-top:12px}
+  .game.matchup .g-logo{width:26px;height:26px;margin:0}
+  /* Simpler, after the first round of feedback: no countdown before a
+     game, and records, venue, stage and series move into the game's
+     window. The row keeps the time, the teams, the league and where to
+     watch. */
+  .game.matchup .g-rec{display:none}
+  .game.matchup.is-sched .g-score{display:none}
+  .game.matchup .g-meta > :not(.lg-tag):not(.conf-note){display:none}
+  .game.matchup .g-teams .at{align-self:center;font-size:12px;letter-spacing:0;text-transform:none}
+  .game.matchup .g-teams.scored .at{display:none}
+  .game.matchup .mid-score{display:flex;align-items:center;gap:5px;align-self:center;
+    font-family:var(--mono);font-size:21px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .game.matchup .mid-score b{font-weight:500}
+  .game.matchup .mid-score b.win{color:var(--ink);font-weight:700}
+  .game.matchup .mid-score i{font-style:normal;color:var(--muted);font-weight:400}
+  .game.matchup .mid-score.live,.game.matchup .mid-score.live b{color:var(--live);font-weight:600}
+  .game.matchup.scored .score-line{display:none}
+  .game.matchup .star-pip{align-self:center}
+  .day{margin-bottom:14px}
+  .day-head{padding-bottom:5px}
+}
 </style>
 
 <header class="topbar">
   <div class="wrap topbar-in">
     <div class="brand">
       <button class="app-menu-toggle" id="appMenuToggle" aria-expanded="false" aria-controls="appMenu">
-        <span class="brand-name">Game Day North</span>
+        <span class="brand-name">Is It On?</span>
         <span class="picker-chevron" aria-hidden="true"></span>
       </button>
       <div class="app-menu" id="appMenu" role="menu" hidden>
@@ -817,6 +977,17 @@ main{padding:22px 0 80px}
       <h2>Choose what to follow</h2>
       <span class="count" id="drawerCount"></span>
       <input class="search" id="teamSearch" type="search" placeholder="Search teams…" aria-label="Search teams">
+    </div>
+    <div class="remind" id="remindRow" hidden>
+      <button class="remind-btn" id="remindToggle" role="switch" aria-checked="false">
+        <span>Remind me about my teams&rsquo; games</span>
+        <span class="remind-switch" aria-hidden="true"></span>
+      </button>
+      <label class="remind-when" id="remindWhenRow" hidden>
+        <span>When</span>
+        <select id="remindWhen" aria-label="When to remind me"></select>
+      </label>
+      <p class="remind-note" id="remindNote" role="status" hidden></p>
     </div>
     <div id="teamGroups"></div>
   </div>
@@ -918,245 +1089,151 @@ const RUGBY_COMPS = Object.keys(COMPS).filter(c=>COMPS[c].rugby);
 const isRugbyComp = c => !!(COMPS[c] && COMPS[c].rugby);
 
 /* ============================================================
-   SERVICES — carriers roll up to the subscription you'd buy.
-   Sportsnet Pacific / One / + are all "a Sportsnet sub".
+   RIGHTS — which Canadian service carries each game.
+
+   The table itself is data, in data/rights.json: ordered rules, first
+   match wins, each carrying its confidence and its source so a listing
+   can say how much it should be trusted. build.js inlines that file
+   here, so every build carries a copy. data.json carries the same
+   document, and loadStatic hands it to adoptRights: a rights fix reaches
+   an installed iPhone on the next data refresh, without a new build or
+   an App Store review.
+
+   Nothing downloaded is ever run. A rule's conditions are plain fields
+   (teams, day, dow, hourFrom, stage, tournamentIs, tournamentHas,
+   major), and compileRights turns them into a test here, in code that
+   shipped with the app. A rule with a condition this build does not know
+   is skipped rather than half-applied, so a newer document can never
+   make an older app match more games than the rule meant.
+
+   SERVICES are what a viewer subscribes to; CARRIER_SERVICE rolls each
+   carrier up to one (Sportsnet Pacific, One and + are all "a Sportsnet
+   sub"). Both come from the same document.
    ============================================================ */
-const SERVICES = {
-  sportsnet:{label:"Sportsnet", kind:"tv"},
-  tsn:      {label:"TSN",       kind:"tv"},
-  rds:      {label:"RDS",       kind:"tv"},
-  tva:      {label:"TVA Sports",kind:"tv"},
-  ctv:      {label:"CTV",       kind:"tv"},
-  prime:    {label:"Prime Video",kind:"stream"},
-  fubo:     {label:"Fubo",      kind:"stream"},
-  dazn:     {label:"DAZN",      kind:"stream"},
-  apple:    {label:"Apple TV",  kind:"stream"},
-  mlbtv:    {label:"MLB.TV",    kind:"stream"},
-  nbalp:    {label:"NBA League Pass", kind:"stream"},
-  flobikes: {label:"FloBikes",  kind:"stream"},
-  premier:  {label:"Premier Sports", kind:"stream"}
-};
-const CARRIER_SERVICE = {
-  "Sportsnet":"sportsnet","Sportsnet One":"sportsnet","Sportsnet Pacific":"sportsnet",
-  "Sportsnet West":"sportsnet","Sportsnet Ontario":"sportsnet","Sportsnet+":"sportsnet",
-  "TSN":"tsn","TSN1":"tsn","TSN3":"tsn","TSN4":"tsn","TSN5":"tsn","TSN+":"tsn",
-  "RDS":"rds","TVA Sports":"tva","CTV":"ctv","CTV2":"ctv",
-  "Prime Video":"prime","Fubo Canada":"fubo","DAZN Canada":"dazn",
-  "MLS Season Pass":"apple","MLB.TV":"mlbtv","NBA League Pass":"nbalp","FloBikes":"flobikes",
-  "Premier Sports":"premier"
-};
+const RIGHTS_BUNDLED = /*__RIGHTS__*/null;
 
-/* ============================================================
-   RIGHTS TABLE — ordered rules, first match wins.
-   Every row carries its confidence and its source, so a listing
-   can say how much it should be trusted. Editing a rights change
-   is a data edit here, not a code change.
-   ============================================================ */
-const CHECKED = "2026-08-22";
-const SRC = {
-  fubo:    {label:"Fubo press release", url:"https://www.businesswire.com/news/home/20250417021019/en/Fubo-Retains-Exclusive-Rights-to-Premier-League-in-Canada-With-Multi-Year-Agreement-Beginning-With-20252026-Season"},
-  dazn:    {label:"DAZN press room", url:"https://dazngroup.com/press-room/dazn-canada-retains-exclusive-rights-to-uefa-club-competitions/"},
-  daznlist:{label:"DAZN Canada rights list", url:"https://www.livesoccertv.com/channels/dazn-canada/"},
-  rogers:  {label:"Rogers / Prime Video", url:"https://about.rogers.com/news-ideas/rogers-and-prime-video-announce-12-year-sublicensing-agreement-for-nhl-rights-in-canada/"},
-  cbc:     {label:"CBC sublicence ended", url:"https://www.sportsvideo.org/2026/06/16/nhl-games-leaving-cbc-in-canada-as-sublicense-rogers-sportsnet-ends/"},
-  tsnreg:  {label:"TSN/RDS regional extension", url:"https://www.tsn.ca/nhl/article/montreal-canadiens-tsn-and-rds-announce-landmark-long-term-rights-extension/"},
-  nflca:   {label:"NFL.com — ways to watch in Canada", url:"https://www.nfl.com/international/ways-to-watch/canada"},
-  wikica:  {label:"Sports broadcasting contracts in Canada", url:"https://en.wikipedia.org/wiki/Sports_broadcasting_contracts_in_Canada"},
-  mlslin:  {label:"MLS linear TV deals (TSN/RDS)", url:"https://www.mlssoccer.com/news/major-league-soccer-fox-sports-televisaunivision-tsn-rds-announce-multi-year-lin"},
-  raptors: {label:"Rogers–MLSE: TSN/Sportsnet split holds", url:"https://www.si.com/nba/raptors/changes-for-toronto-raptors-fans-after-rogers-purchase-of-mlse"},
-  jays:    {label:"Sportsnet+ carries the MLB postseason", url:"https://www.sportsmediawatch.com/tv-schedules/mlb-tv-schedule/toronto-blue-jays/"},
-  flo:     {label:"Escape Collective — how to watch 2026", url:"https://escapecollective.com/how-to-watch-pro-bike-racing-in-2026/"},
-  pcs:     {label:"ProCyclingStats — 2026 WorldTour calendar", url:"https://www.procyclingstats.com/races.php?year=2026&circuit=1"},
-  none:    {label:"No Canadian rights holder found", url:""},
-  m6n:     {label:"Six Nations — where to watch", url:"https://www.sixnationsrugby.com/en/m6n/where-to-watch-guinness-six-nations"},
-  nchamp:  {label:"Nations Championship — where to watch", url:"https://nationschampionshiprugby.com/en/news/where-to-watch-the-inaugural-2026-nations-championship"},
-  ans:     {label:"Autumn Nations Series — where to watch", url:"https://www.sixnationsrugby.com/en/autumn-nations-series/where-to-watch-ans"},
-  lions25: {label:"British & Irish Lions 2025 — where to watch", url:"https://www.lionsrugby.com/en/news/where-to-watch-the-british-and-irish-lions-this-summer"},
-  atptv:   {label:"ATP Tour — Watch Live, broadcaster list", url:"https://www.atptour.com/en/video/watch-live"},
-  usopen:  {label:"US Open — international broadcasters", url:"https://www.usopen.org/en_US/about/tv_intl.html"},
-  tsnfall: {label:"TSN — Canada's national teams, fall 2026 lineup", url:"https://www.tsn.ca/soccer/article/canadas-national-teams-back-in-action-in-loaded-fall-soccer-lineup-on-tsn/"},
-  uefanl:  {label:"UEFA — where to watch the Nations League", url:"https://www.uefa.com/uefanationsleague/news/02a9-219ae5c877f5-740390ccb3e5-1000--where-to-watch-the-nations-league-tv-broadcast-partners-li/"}
-};
-const tv = (n, confidence) => ({name:n, kind:"tv", confidence});
-const st = (n, confidence) => ({name:n, kind:"stream", confidence});
-const CDN_MLS = ["van-mls","tfc","mtl-mls"];
+/* A rights document as this build can use it, or null if it cannot be
+   trusted at all. Strict checking happens before anything ships
+   (scripts/lib/rights.cjs); this is the defensive half, for a file that
+   arrived over the network and may be from a newer or broken build. */
+function compileRights(doc){
+  try{
+    const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+    const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+    if(!isObj(doc) || doc.schema !== 1 || !isDate(doc.checked)) return null;
+    if(!isObj(doc.services) || !isObj(doc.carrierService) || !isObj(doc.sources) || !Array.isArray(doc.rules)) return null;
+    if(doc.rules.length === 0 || doc.rules.length > 1000) return null;
+    const services = {}, carrierService = {}, sources = {};
+    for(const [id, s] of Object.entries(doc.services)){
+      if(!isObj(s) || typeof s.label !== "string" || (s.kind !== "tv" && s.kind !== "stream")) return null;
+      services[id] = {label:s.label, kind:s.kind};
+    }
+    for(const [name, id] of Object.entries(doc.carrierService)){
+      if(typeof id !== "string") return null;
+      carrierService[name] = id;
+    }
+    for(const [key, s] of Object.entries(doc.sources)){
+      if(!isObj(s) || typeof s.label !== "string" || typeof s.url !== "string") return null;
+      if(s.url && !/^https:\/\//.test(s.url)) return null;
+      sources[key] = {label:s.label, url:s.url};
+    }
+    if(!sources.none) return null;
+    const lower = list => list.map(v => String(v).toLowerCase());
+    const TESTS = {
+      teams: v => Array.isArray(v) && (g => v.some(id => g.has(id))),
+      day: v => Array.isArray(v) && (g => v.indexOf(g.day()) >= 0),
+      dow: v => Array.isArray(v) && (g => v.indexOf(g.dow) >= 0),
+      hourFrom: v => Number.isFinite(v) && (g => g.hour >= v),
+      stage: v => v === true && (g => g.stage !== ""),
+      tournamentIs: v => Array.isArray(v) && (l => g => l.indexOf(String(g.tournament).toLowerCase()) >= 0)(lower(v)),
+      tournamentHas: v => Array.isArray(v) && (l => g => { const t = String(g.tournament).toLowerCase(); return l.some(s => t.indexOf(s) >= 0); })(lower(v)),
+      major: v => v === true && (g => g.major)
+    };
+    const never = () => false;
+    let revised = doc.checked;
+    const rules = [];
+    for(const r of doc.rules){
+      if(!isObj(r)) return null;
+      if(r.comp === undefined && Object.keys(r).every(k => k === "//")) continue;
+      if(typeof r.comp !== "string" || !Array.isArray(r.carriers) || typeof r.confidence !== "string"
+        || typeof r.note !== "string" || !Object.prototype.hasOwnProperty.call(sources, r.src)) return null;
+      if(r.checked !== undefined && !isDate(r.checked)) return null;
+      const carriers = [];
+      for(const c of r.carriers){
+        if(!isObj(c) || typeof c.name !== "string" || (c.kind !== "tv" && c.kind !== "stream")) return null;
+        carriers.push({name:c.name, kind:c.kind, confidence:c.confidence});
+      }
+      const rule = {comp:r.comp, carriers, confidence:r.confidence, note:r.note, src:sources[r.src],
+        checked:r.checked || doc.checked};
+      if(r.if !== undefined){
+        if(!isObj(r.if)) return null;
+        const tests = [];
+        let known = true;
+        for(const [k, v] of Object.entries(r.if)){
+          const t = Object.prototype.hasOwnProperty.call(TESTS, k) ? TESTS[k](v) : null;
+          if(!t){ known = false; break; }
+          tests.push(t);
+        }
+        rule.if = r.if;
+        rule.when = known ? (g => tests.every(t => t(g))) : never;
+      }
+      if(rule.checked > revised) revised = rule.checked;
+      rules.push(rule);
+    }
+    return {services, carrierService, sources, rules, checked:doc.checked, revised,
+      text:JSON.stringify(doc), source:"bundled"};
+  }catch(e){ return null; }
+}
 
-/* Tennis rights attach to a tournament, never to a player. Following
-   Alcaraz tells you nothing about who shows his matches; the tournament
-   he is playing decides that, and it changes from week to week. So these
-   rules key on the event, and a player's row inherits whatever the
-   tournament he is in resolves to.
+/* The tables the rest of the page reads. They are filled in place by
+   adoptRights rather than reassigned, so everything that holds one keeps
+   seeing the current table, and a rule's src stays the very object in
+   SRC that it cites. */
+const RIGHTS_STATE = compileRights(RIGHTS_BUNDLED) || {services:{}, carrierService:{},
+  sources:{none:{label:"No Canadian rights holder found", url:""}}, rules:[], checked:"", revised:"",
+  text:"", source:"none"};
+const SERVICES = RIGHTS_STATE.services;
+const CARRIER_SERVICE = RIGHTS_STATE.carrierService;
+const SRC = RIGHTS_STATE.sources;
+const RIGHTS = RIGHTS_STATE.rules;
+/* The bundled copy's default checked date. Read by listings that have
+   no rule behind them; a rule carries its own. */
+const CHECKED = RIGHTS_STATE.checked;
 
-   Two sources were checked and neither covers everything, which is why
-   most of this table is honest about not knowing:
-
-   · ATP's own broadcaster list names TSN in Canada for the tour, and
-     Sportsnet for the Canadian Masters event specifically.
-   · The US Open's own international broadcaster page names TSN and RDS.
-
-   A Grand Slam is not an ATP tour event and its rights are sold
-   separately, so the ATP listing says nothing about Melbourne, Paris or
-   Wimbledon — those resolve to Coverage not confirmed rather than being assumed to
-   follow the tour. Neither source covers the WTA tour at all, so a WTA
-   event outside a Slam is unknown too. Guessing here would put a service
-   badge on a match nobody can confirm is carried. */
-const CANADA_MASTERS = /national bank open|canada masters|rogers cup|omnium banque nationale/i;
-const US_OPEN = /^us open$/i;
-
-const RIGHTS = [
-  /* ---------------- tennis ----------------
-     Slam first: its rights are its own, whichever tour the draw sits in. */
-  {comp:"ATP", when:g=>US_OPEN.test(g.tournament), carriers:[tv("TSN"), tv("RDS")], confidence:"confirmed",
-   note:"The US Open's own international broadcaster listing names TSN and RDS for Canada. Grand Slam rights are sold separately from the ATP tour deal", src:SRC.usopen, checked:CHECKED},
-  {comp:"WTA", when:g=>US_OPEN.test(g.tournament), carriers:[tv("TSN"), tv("RDS")], confidence:"confirmed",
-   note:"The US Open's own international broadcaster listing names TSN and RDS for Canada. Grand Slam rights are sold separately from the WTA tour deal", src:SRC.usopen, checked:CHECKED},
-  {comp:"ATP", when:g=>g.major, carriers:[], confidence:"unknown",
-   note:"A Grand Slam outside the US Open. Its Canadian rights are sold separately from the ATP tour deal and no current source was found for them", src:SRC.none, checked:CHECKED},
-  {comp:"WTA", when:g=>g.major, carriers:[], confidence:"unknown",
-   note:"A Grand Slam outside the US Open. Its Canadian rights are sold separately from the WTA tour deal and no current source was found for them", src:SRC.none, checked:CHECKED},
-  {comp:"ATP", when:g=>CANADA_MASTERS.test(g.tournament), carriers:[tv("Sportsnet")], confidence:"confirmed",
-   note:"ATP's broadcaster list names Sportsnet for the Canadian Masters event", src:SRC.atptv, checked:CHECKED},
-  {comp:"WTA", when:g=>CANADA_MASTERS.test(g.tournament), carriers:[], confidence:"unknown",
-   note:"ATP's listing covers the men's Canadian Masters only; no current source was found for the women's event", src:SRC.none, checked:CHECKED},
-  {comp:"ATP", carriers:[tv("TSN"), st("TSN+")], confidence:"expected",
-   note:"ATP's own broadcaster list names TSN as the Canadian home of the tour. Which specific matches reach a channel is not published per event, so this is the tour deal rather than a confirmed listing for this match", src:SRC.atptv, checked:CHECKED},
-  {comp:"WTA", carriers:[], confidence:"unknown",
-   note:"No current Canadian rights source was found for the WTA tour. ATP's broadcaster list does not cover it", src:SRC.none, checked:CHECKED},
-
-  /* ---------------- cycling ----------------
-     Refreshingly simple: one platform holds essentially the whole
-     men's and women's WorldTour in Canada. */
-  {comp:"UCI", carriers:[st("FloBikes")], confidence:"confirmed",
-   note:"Exclusive Canadian home of the men's and women's WorldTour", src:SRC.flo, checked:CHECKED},
-
-  /* ---------------- men's international rugby union ----------------
-     Rights here attach to the competition and never to a nation. Ireland
-     appear in the Six Nations (Premier Sports), the Nations Championship
-     (Premier Sports) and a summer tour test (nobody confirmed), and a
-     rule keyed on "Ireland" would get two of those three wrong. */
-  {comp:"RU6N", carriers:[st("Premier Sports")], confidence:"confirmed",
-   note:"Premier Sports is the Canadian home of the Guinness Men's Six Nations",
-   src:SRC.m6n, checked:CHECKED},
-  {comp:"RUNC", carriers:[st("Premier Sports")], confidence:"confirmed",
-   note:"Premier Sports carries the inaugural 2026 Nations Championship in Canada",
-   src:SRC.nchamp, checked:CHECKED},
-  {comp:"RUANS", carriers:[st("DAZN Canada")], confidence:"confirmed",
-   note:"DAZN carries the Quilter Autumn Nations Series in Canada",
-   src:SRC.ans, checked:CHECKED},
-  /* The 2025 tour was on DAZN in Canada. That is a fact about 2025 and
-     not about the next tour, which is sold separately and has no
-     announced Canadian carriage — so it is recorded here as unknown
-     with the old listing named in the note rather than carried forward
-     as though it still applied. */
-  {comp:"RULIONS", carriers:[], confidence:"unknown",
-   note:"DAZN carried the 2025 tour in Canada; no current source for any later tour, so no carrier is claimed",
-   src:SRC.lions25, checked:CHECKED},
-  {comp:"RUTRC", carriers:[], confidence:"unknown",
-   note:"No Canadian rights holder verified for The Rugby Championship", src:SRC.none, checked:CHECKED},
-  {comp:"RURWC", carriers:[], confidence:"unknown",
-   note:"No Canadian rights holder verified for Rugby World Cup 2027", src:SRC.none, checked:CHECKED},
-  {comp:"RUPNC", carriers:[], confidence:"unknown",
-   note:"No Canadian rights holder verified for the Pacific Nations Cup", src:SRC.none, checked:CHECKED},
-  {comp:"RUWNC", carriers:[], confidence:"unknown",
-   note:"No Canadian rights holder verified for the World Rugby Nations Cup", src:SRC.none, checked:CHECKED},
-  {comp:"RUTEST", carriers:[], confidence:"unknown",
-   note:"Test-match carriage in Canada is sold per series and none is confirmed for these fixtures",
-   src:SRC.none, checked:CHECKED},
-
-  /* ---------------- men's national teams ----------------
-     A friendly is sold match by match, usually by the home federation,
-     so there is no competition-wide deal to read a carrier from. What
-     can be known is what a broadcaster has published, and TSN has
-     published Canada's fall lineup match by match, with channels.
-
-     So the rule keys on Canada being in the match, and then on what TSN
-     actually listed. The three matches it names are confirmed, on the
-     channels it names. A Canada match it does not name is expected on
-     TSN and no more than that: the article is a lineup, not a rights
-     announcement, and says nothing about a match after 6 October. Every
-     other nation's friendly is unknown, because nothing primary names a
-     Canadian carrier for it.
-
-     These rows carry their own date: they were sourced on 2026-09-29,
-     later than the rest of the table, and do not borrow CHECKED. */
-  {comp:"INTF", when:g=>g.has("nt-can") && g.day()==="2026-09-26", carriers:[tv("TSN4")], confidence:"confirmed",
-   note:"TSN's published fall lineup: Canada v Chile, Sat Sept 26, 7 p.m. ET, TSN4", src:SRC.tsnfall, checked:"2026-09-29"},
-  {comp:"INTF", when:g=>g.has("nt-can") && g.day()==="2026-10-03", carriers:[tv("TSN4"), tv("TSN5")], confidence:"confirmed",
-   note:"TSN's published fall lineup: Canada v Peru, Sat Oct 3, 2 p.m. ET, TSN4/5", src:SRC.tsnfall, checked:"2026-09-29"},
-  {comp:"INTF", when:g=>g.has("nt-can") && g.day()==="2026-10-06", carriers:[tv("TSN1")], confidence:"confirmed",
-   note:"TSN's published fall lineup: USA v Canada, Tue Oct 6, 8 p.m. ET, TSN1", src:SRC.tsnfall, checked:"2026-09-29"},
-  {comp:"INTF", when:g=>g.has("nt-can"), carriers:[tv("TSN")], confidence:"expected",
-   note:"TSN carries Canada's men's matches in its published fall lineup, which runs to Oct 6. This match is not in that lineup, so TSN is expected rather than confirmed", src:SRC.tsnfall, checked:"2026-09-29"},
-  {comp:"INTF", carriers:[], confidence:"unknown",
-   note:"Friendlies are sold match by match and no primary source names a Canadian carrier for this one", src:SRC.none, checked:"2026-09-29"},
-  {comp:"UNL", carriers:[st("DAZN Canada")], confidence:"confirmed",
-   note:"UEFA's own where-to-watch listing for the 2026/27 Nations League names DAZN for Canada", src:SRC.uefanl, checked:"2026-09-29"},
-  {comp:"CNL", carriers:[], confidence:"unknown",
-   note:"No Canadian rights holder verified for the 2026-27 Concacaf Nations League", src:SRC.none, checked:"2026-09-29"},
-
-  /* ---------------- soccer ---------------- */
-  {comp:"EPL", carriers:[st("Fubo Canada")], confidence:"confirmed",
-   note:"Exclusive — every match, through 2027-28. Note: LiveSoccerTV also lists DAZN Canada for EPL fixtures; Fubo's own release says exclusive, so Fubo is used here", src:SRC.fubo, checked:CHECKED},
-  {comp:"UCL", carriers:[st("DAZN Canada")], confidence:"confirmed",
-   note:"Exclusive UEFA club competitions. DAZN's cycle is 2024-25 to 2026-27, so this is the final season — Paramount+ is expected to take over in Canada from 2027-28 (trade press, no UC3 or Paramount release for Canada found).", src:SRC.dazn, checked:"2026-10-14"},
-  {comp:"EFL", carriers:[st("DAZN Canada")], confidence:"confirmed",
-   note:"League Cup, 2024–2028", src:SRC.daznlist, checked:CHECKED},
-  {comp:"FAC", carriers:[], confidence:"unknown",
-   note:"No Canadian rights holder found — re-check before the third round in January", src:SRC.none, checked:CHECKED},
-  {comp:"SERIEA", carriers:[st("DAZN Canada")], confidence:"confirmed", note:"2024–2027", src:SRC.daznlist, checked:CHECKED},
-  {comp:"BUNDES", carriers:[st("DAZN Canada")], confidence:"confirmed", note:"2025–2028", src:SRC.daznlist, checked:CHECKED},
-  {comp:"LALIGA", carriers:[], confidence:"unknown", note:"Canadian carrier not confirmed", src:SRC.none, checked:CHECKED},
-  {comp:"LIGUE1", carriers:[], confidence:"unknown", note:"Canadian carrier not confirmed", src:SRC.none, checked:CHECKED},
-
-  /* ---------------- MLS ---------------- */
-  {comp:"MLS", when:g=>CDN_MLS.some(id=>g.has(id)),
-   carriers:[st("MLS Season Pass", "confirmed"), tv("TSN", "expected")],
-   confidence:"expected",
-   note:"Apple carries every match; TSN/RDS simulcast at least one Canadian club match a week — that 2023-2026 window has not been renewed as of 2026-10-14, so treat it as lapsing after this season.", src:SRC.mlslin, checked:"2026-10-14"},
-  {comp:"MLS", carriers:[st("MLS Season Pass")], confidence:"confirmed",
-   note:"Apple is global rightsholder, every match, through 2032", src:SRC.wikica, checked:CHECKED},
-
-  /* ---------------- NHL: first year of the new Rogers deal ---------------- */
-  {comp:"NHL", when:g=>g.dow===3, carriers:[st("Prime Video")], confidence:"confirmed",
-   note:"Wednesday national exclusive — 26+ games, from 2026-27", src:SRC.rogers, checked:CHECKED},
-  {comp:"NHL", when:g=>g.dow===6||g.dow===1, carriers:[tv("Sportsnet"), st("Sportsnet+")], confidence:"confirmed",
-   note:"Sportsnet national window (Sat + Mon). Hockey Night in Canada is no longer on CBC", src:SRC.cbc, checked:CHECKED},
-  {comp:"NHL", when:g=>g.has("mtl-nhl"), carriers:[tv("TSN5"), tv("RDS"), st("TSN+")], confidence:"confirmed",
-   note:"Bell Media holds Canadiens regional rights under a long-term extension", src:SRC.tsnreg, checked:CHECKED},
-  {comp:"NHL", when:g=>g.has("ott"), carriers:[tv("TSN5"), st("TSN+")], confidence:"expected", note:"Senators regional — Bell Media", src:SRC.tsnreg, checked:CHECKED},
-  {comp:"NHL", when:g=>g.has("wpg"), carriers:[tv("TSN3"), st("TSN+")], confidence:"expected", note:"Jets regional — TSN", src:SRC.tsnreg, checked:CHECKED},
-  {comp:"NHL", when:g=>g.has("van-nhl"), carriers:[tv("Sportsnet Pacific"), st("Sportsnet+")], confidence:"expected", note:"Canucks regional — Sportsnet", src:SRC.rogers, checked:CHECKED},
-  {comp:"NHL", when:g=>g.has("tor-nhl"), carriers:[tv("Sportsnet Ontario"), st("Sportsnet+")], confidence:"expected", note:"Leafs regional — Rogers-owned", src:SRC.rogers, checked:CHECKED},
-  {comp:"NHL", when:g=>g.has("edm")||g.has("cgy"), carriers:[tv("Sportsnet West"), st("Sportsnet+")], confidence:"expected", note:"Oilers/Flames regional", src:SRC.rogers, checked:CHECKED},
-  {comp:"NHL", carriers:[tv("Sportsnet One"), st("Sportsnet+")], confidence:"expected",
-   note:"Sportsnet is national rightsholder for all other games", src:SRC.rogers, checked:CHECKED},
-
-  /* ---------------- MLB ---------------- */
-  {comp:"MLB", when:g=>g.stage!=="", carriers:[tv("Sportsnet"), st("Sportsnet+")], confidence:"confirmed",
-   note:"Sportsnet holds national MLB rights in Canada; Sportsnet+ carries the entire postseason", src:SRC.jays, checked:CHECKED},
-  {comp:"MLB", when:g=>g.has("tor-mlb"), carriers:[tv("Sportsnet"), st("Sportsnet+")], confidence:"confirmed",
-   note:"Rogers owns the Blue Jays — every game on Sportsnet", src:SRC.wikica, checked:CHECKED},
-  {comp:"MLB", carriers:[st("MLB.TV")], confidence:"expected",
-   note:"Out-of-market. Some national US games also appear on TSN or RDS", src:SRC.wikica, checked:CHECKED},
-
-  /* ---------------- NBA ---------------- */
-  {comp:"NBA", when:g=>g.has("tor-nba"), carriers:[tv("TSN"), tv("Sportsnet")], confidence:"confirmed",
-   note:"TSN and Sportsnet split Raptors games 50-50; unchanged by the Rogers–MLSE deal", src:SRC.raptors, checked:CHECKED},
-  {comp:"NBA", carriers:[tv("TSN"), st("NBA League Pass")], confidence:"expected",
-   note:"Coverage shared between TSN, Sportsnet and NBA TV Canada; rest on League Pass", src:SRC.wikica, checked:CHECKED},
-
-  /* ---------------- NFL ---------------- */
-  {comp:"NFL", when:g=>g.dow===4||g.dow===1, carriers:[tv("TSN"), tv("RDS"), st("DAZN")], confidence:"confirmed",
-   note:"TSN carries all primetime games — Thursday, Sunday and Monday night", src:SRC.nflca, checked:CHECKED},
-  {comp:"NFL", when:g=>g.dow===0&&g.hour>=19, carriers:[tv("TSN"), st("DAZN")], confidence:"confirmed",
-   note:"Sunday Night Football — TSN", src:SRC.nflca, checked:CHECKED},
-  {comp:"NFL", carriers:[tv("CTV"), tv("RDS"), st("DAZN")], confidence:"confirmed",
-   note:"CTV is the free-to-air home of Sunday afternoon games; DAZN carries every game via Game Pass", src:SRC.nflca, checked:CHECKED}
-];
+/* Take the rights carried in data.json, if they are usable and not older
+   than the copy this build shipped with. An app updated since its saved
+   data.json was written keeps its newer bundled table until a fresher
+   download arrives. Returns whether the table changed. */
+function adoptRights(doc){
+  if(doc == null) return false;
+  const next = compileRights(doc);
+  if(!next){ console.warn("Ignoring the rights in data.json: not a document this build can read"); return false; }
+  if(next.text === RIGHTS_STATE.text) return false;
+  const bundledRevised = RIGHTS_STATE.bundledRevised || RIGHTS_STATE.revised;
+  if(next.revised < bundledRevised) return false;
+  const refill = (into, from) => { Object.keys(into).forEach(k => { delete into[k]; }); Object.assign(into, from); };
+  refill(SERVICES, next.services);
+  refill(CARRIER_SERVICE, next.carrierService);
+  refill(SRC, next.sources);
+  RIGHTS.splice(0, RIGHTS.length, ...next.rules);
+  RIGHTS_STATE.bundledRevised = bundledRevised;
+  RIGHTS_STATE.revised = next.revised;
+  RIGHTS_STATE.text = next.text;
+  RIGHTS_STATE.source = "feed";
+  return true;
+}
 
 function listingDay(ms){
   const p = zoneParts("ET", ms);
   return p.year + "-" + p.month + "-" + p.day;
+}
+function rightsClock(g){
+  if(Number.isFinite(g.start)){
+    const p = zoneParts("ET", g.start);
+    return {dow:new Date(Date.UTC(+p.year, +p.month - 1, +p.day)).getUTCDay(), hour:+p.hour};
+  }
+  /* No kickoff to read: fall back to what the row carries. */
+  return {dow:g.localDow, hour:g.slotHour || 0};
 }
 function resolveRights(g){
   const ids = [g.home&&g.home.id, g.away&&g.away.id];
@@ -1168,8 +1245,17 @@ function resolveRights(g){
     day:()=>listingDay(g.start),
     // tennis rules key on the tournament; every other sport ignores these
     tournament:(tourneyOf(g)||{}).name || "", major:!!((tourneyOf(g)||{}).major)};
-  // day-of-week must be the HOME team's local day, not UTC
-  ctx.dow = g.localDow;
+  /* The weekday and hour of the broadcast window, on the Eastern clock
+     that national windows are sold and listed by: Prime Video's NHL
+     Wednesday, Sportsnet's Saturday, the NFL's Sunday night. They used to
+     be read in UTC, where an evening game in North America has already
+     moved to the next day: every Wednesday night game missed Prime
+     Video's rule, and a Tuesday 8 p.m. game was given it as confirmed.
+     Worked out here, from the kickoff, so every source of fixtures gets
+     the same answer whatever it stored. */
+  const clock = rightsClock(g);
+  ctx.dow = clock.dow;
+  ctx.hour = clock.hour;
   if(g.liveCarriers) return {carriers:g.liveCarriers, confidence:"confirmed", listed:true,
     note:"Taken from a published TV listing, not inferred", src:g.liveSrc, checked:CHECKED};
   for(const r of RIGHTS){
@@ -1300,9 +1386,47 @@ const RACES = [
    emptied again if it ever arrives without them, so a race can never
    outlive the data behind it. */
 let STANDINGS = [];
-function attachStandings(list){
+function attachStandings(list, fixtures, now){
   STANDINGS = Array.isArray(list) ? list.filter(g=>g && g.comp && Array.isArray(g.rows) && g.rows.length) : [];
+  /* Whether each competition still has a regular-season game to come, read
+     from the whole schedule file rather than the viewer's slice of it. It
+     is what tells a finished season from one in its last week (see
+     raceSeasonOver). Copies, so the file's own objects stay as they came. */
+  if(Array.isArray(fixtures)){
+    const ahead = raceGamesAhead(fixtures, now == null ? Date.now() : now);
+    STANDINGS = STANDINGS.map(g => Object.assign({}, g, {ahead: ahead.has(g.comp)}));
+  }
   return STANDINGS.length;
+}
+
+/* Competitions with a regular-season game live or still to come. A
+   playoff game carries its series and does not count: once only the
+   postseason is left, the race for a place in it is over. A game listed
+   as scheduled is still owed for a while after its start time, because a
+   rain delay before the first pitch does not change its status. */
+const RACE_START_GRACE = 12*3600000;
+function raceGamesAhead(fixtures, now){
+  const out = new Set();
+  for(const f of fixtures){
+    if(!f || typeof f.comp !== "string" || f.series) continue;
+    const start = Number(f.start);
+    if(f.status === "live" || (f.status === "scheduled" && Number.isFinite(start) && start > now - RACE_START_GRACE))
+      out.add(f.comp);
+  }
+  return out;
+}
+
+/* A race is over when its regular season is. Every club having played
+   the full schedule settles it. So does the leaders having played it
+   with no regular-season game left anywhere in the file, which is the
+   case baseball needs: a rained-out game that cannot change the standings
+   is never made up, so a finished season can end with a club on 161 of
+   162 for good. Without a schedule to consult (`ahead` unknown) only the
+   first test applies, so a race is never ended on a guess. */
+function raceSeasonOver(view, grp){
+  if(!grp || !grp.played || !view || !view.length) return false;
+  if(grp.played.min >= view.length) return true;
+  return grp.played.max >= view.length && grp.ahead === false;
 }
 
 /* ---- a team's record, from the full tables ------------------------
@@ -1325,6 +1449,13 @@ let TABLES = [], RECORDS = new Map();
    two parties each assuming the other checked. */
 const rowPlayed = r => !!r && (r.gp > 0 || (r.w || 0) + (r.l || 0) + (r.d || 0) + (r.otl || 0) > 0);
 const tablePlayed = g => (g.rows || []).some(rowPlayed);
+/* The key a club with no id of ours goes by. staticTeam files a
+   fixture's unknown club under it, and attachTables files that club's
+   table row under the same key, so the two meet. Before, a row without an
+   id was skipped: fifteen of the thirty-six Champions League clubs had no
+   record, so Club Brugge sat bare beside Liverpool's "4-0-1 · 5th" in the
+   same table. */
+const feedKey = (comp, t) => "feed:"+comp+":"+(t.id || t.abbr || norm(t.name));
 function attachTables(list){
   TABLES = Array.isArray(list)
     ? list.filter(g=>g && g.comp && Array.isArray(g.rows) && g.rows.length && tablePlayed(g)) : [];
@@ -1336,8 +1467,10 @@ function attachTables(list){
        and is meaningless in one of six baseball divisions. */
     const scoped = groupsFor(g.comp) > 1;
     for(const row of g.rows){
-      if(!row || !row.id) continue;
-      const entry = RECORDS.get(row.id) || {byComp:{}, primary:null};
+      if(!row) continue;
+      const id = row.id || ((row.abbr || row.name) ? feedKey(g.comp, {abbr:row.abbr, name:row.name}) : null);
+      if(!id) continue;
+      const entry = RECORDS.get(id) || {byComp:{}, primary:null};
       entry.byComp[g.comp] = {row, group:g, scoped};
       /* The club's own league, not the cup it happens to be in this
          week: a Champions League row is a record too, but "3 pts, 12th"
@@ -1345,7 +1478,7 @@ function attachTables(list){
          First table wins, and the sources are ordered leagues first. */
       if(!entry.primary && g.comp !== "UCL") entry.primary = entry.byComp[g.comp];
       if(!entry.primary) entry.primary = entry.byComp[g.comp];
-      RECORDS.set(row.id, entry);
+      RECORDS.set(id, entry);
     }
   }
   return TABLES.length;
@@ -1553,6 +1686,10 @@ function raceFollowsComp(comp, followed){
 function raceRelevance(view, grp, now, followed){
   if(!grp || !grp.rows.length) return null;
   if(!grp.played || grp.played.max <= 0) return null;         // nothing played yet
+  /* A settled table is a result, not a race: the final standings of a
+     season that ended in September are not "in the race" in November.
+     Pinning still shows it, for anyone who asked for it by name. */
+  if(raceSeasonOver(view, grp)) return null;
   if(grp.heldFrom){
     const from = Date.parse(grp.heldFrom);
     if(!Number.isFinite(from) || now - from > RACE_MAX_AGE) return null;
@@ -1946,9 +2083,29 @@ const pick = (arr,r)=>arr[Math.floor(r()*arr.length)];
    ================================================================== */
 const DAY = 86400000;
 const GAMES = [];
-let gid = 0;
-function addGame(o){
-  o.id = o.comp+"-"+(++gid)+"-"+(o.home?o.home.id:"x")+"-"+(o.away?o.away.id:"tbd");
+/* A game's id is what a saved game is remembered by, so it has to come
+   out the same on every load and through every refresh. It used to carry
+   a load-order counter: a reload that met the fixtures in another order
+   (remembered results first, say), or a refresh that replaced the
+   fixture, gave the same game a new id and quietly unsaved it. Now the
+   competition, the kickoff's UTC day and both clubs name it, a second
+   meeting on the same day gets a suffix, and a refreshed copy inherits
+   the id of the copy it replaces (mergeReal). */
+function gameKey(o){
+  const day = Number.isFinite(o.start) ? new Date(o.start).toISOString().slice(0, 10) : "tbd";
+  return o.comp+"-"+day+"-"+(o.home?o.home.id:"x")+"-"+(o.away?o.away.id:"tbd");
+}
+function addGame(o, taken){
+  taken = taken || new Set(GAMES.map(g => g.id));
+  let id = o.keepId;
+  if(!id || taken.has(id)){
+    const base = gameKey(o);
+    id = base;
+    for(let n = 2; taken.has(id); n++) id = base+"-"+n;
+  }
+  delete o.keepId;
+  o.id = id;
+  taken.add(id);
   o.seed = hash(o.id);
   o.stage = o.stage || "";
   GAMES.push(o);
@@ -2021,6 +2178,7 @@ function mergeReal(built){
          labelled rather than passed off as freshly fetched. A newer copy
          that does carry a score always wins. */
       const prev = GAMES[i];
+      if(!g.keepId) g.keepId = prev.id;   // the same game keeps its id
       const hadFinal = prev.result && prev.result.status === "final" && prev.result.score;
       const hasScore = g.result && g.result.score;
       if(hadFinal && !hasScore){ g.result = prev.result; g.remembered = true; }
@@ -2078,7 +2236,8 @@ function mergeReal(built){
     });
     if(hit) GAMES.splice(i,1);
   }
-  built.forEach(g=>addGame(g));
+  const taken = new Set(GAMES.map(g => g.id));
+  built.forEach(g=>addGame(g, taken));
   GAMES.sort((a,b)=>a.start-b.start);
 }
 
@@ -2308,9 +2467,9 @@ function espnTeamObj(e, comp){
   const disp = e.displayName || e.name || "";
   for(const t of allTeams){
     if(t.home!==comp && (t.comps||[]).indexOf(comp)<0) continue;
-    if(t.feed && norm(t.feed)===norm(disp)) return t;
-    if(norm(t.city+" "+t.name)===norm(disp)) return t;
-    if(norm(t.name)===norm(disp)) return t;
+    if(t.feed && norm(t.feed)===norm(disp)) return noteLogo(t, e.logo);
+    if(norm(t.city+" "+t.name)===norm(disp)) return noteLogo(t, e.logo);
+    if(norm(t.name)===norm(disp)) return noteLogo(t, e.logo);
   }
   const key = "espn:"+comp+":"+(e.id||e.abbreviation||norm(disp));
   if(!TEAMS[key]){
@@ -2319,7 +2478,7 @@ function espnTeamObj(e, comp){
       color:e.color?("#"+String(e.color).replace("#","")):"#5A6478", ghost:true, full:true, comps:[comp]};
     allTeams.push(TEAMS[key]);
   }
-  return TEAMS[key];
+  return noteLogo(TEAMS[key], e.logo);
 }
 /* Where the match is played, as the source states it. Mirrors venueOf in
    scripts/fetch-data.mjs — the committed file and the direct fetch must
@@ -2524,14 +2683,14 @@ async function readStaticPayload(){
 }
 
 function staticTeam(t, comp){
-  if(t.id && TEAMS[t.id]) return TEAMS[t.id];
-  const key = "feed:"+comp+":"+(t.id || t.abbr || norm(t.name));
+  if(t.id && TEAMS[t.id]) return noteLogo(TEAMS[t.id], t.logo);
+  const key = feedKey(comp, t);
   if(!TEAMS[key]){
     TEAMS[key] = {id:key, home:comp, city:t.city || "", name:t.name || "?", abbr:(t.abbr||"?").slice(0,4),
       color:t.color || "#5A6478", ghost:true, full:true, comps:[comp]};
     allTeams.push(TEAMS[key]);
   }
-  return TEAMS[key];
+  return noteLogo(TEAMS[key], t.logo);
 }
 async function loadStatic(){
   let loaded, r;
@@ -2546,10 +2705,15 @@ async function loadStatic(){
   catch(e){ return 0; }
   if(!validStaticPayload(r)) return 0;
   staticAt = Date.parse(r.generated) || 0;
+  LOGOS.on = r.logos !== false;
   /* A followed race is another route into the board. Read its standings
      before filtering fixtures so the race teams are known on the same
      pass; otherwise they would not appear until a later refresh. */
-  attachStandings(r.standings);
+  attachStandings(r.standings, r.fixtures, Date.now());
+  /* The rights travel with the schedule, so a rights fix reaches an
+     installed app with the next data refresh. A file without them, or
+     with a copy older than the one this build carries, changes nothing. */
+  adoptRights(r.rights);
   syncRaceTeams(Date.now());
   const built = [];
   r.fixtures.forEach(f=>{
@@ -3772,6 +3936,9 @@ function persist(){
   LS.set("gdn.tennis.stars",[...tennisStars]);
   LS.set("gdn.tennisTours",[...tennisTours]); LS.set("gdn.tennisEvents",[...tennisEvents]);
   LS.set(TENNIS_ALL_KEY, tennisAll);
+  /* A team unfollowed or a competition hidden changes which games are
+     worth a reminder, and neither necessarily causes a reload. */
+  if(typeof syncAlerts === "function") syncAlerts();
 }
 /* Built only when you ask for it, so the address bar stays clean. */
 function shareLink(){
@@ -3919,6 +4086,333 @@ const isMine = g => g.rugby ? rugbyOn()
 const isStarred = t => !!(t && t.nation && rugbyStars.has(t.nation));
 const isStarredPlayer = p => !!(p && p.id && tennisStars.has(String(p.id)));
 const myGames = () => GAMES.filter(g=>isMine(g) && !hiddenComps.has(g.comp));
+
+/* ============================================================
+   GAME-TIME ALERTS — iOS app only.
+
+   "Remind me about my teams' games", at one time the viewer picks: the
+   morning of the game, or three hours, two hours, one hour or thirty
+   minutes before it. Off until someone turns it on, and iOS is asked for
+   permission at that moment and never before: a permission prompt at
+   launch is a question about a feature nobody has seen yet.
+
+   These are local notifications. The page works out which games and
+   what to say, hands the whole list to the phone, and the phone fires
+   each one itself. No server learns which teams are followed, so there
+   is nothing to collect.
+
+   The list is always replaced whole, never patched: every pass cancels
+   what is pending and schedules what is true now. A kickoff that moved,
+   a fixture that appeared, a team that was unfollowed and a competition
+   that was hidden are then all the same case.
+
+   Not to be confused with `alerts` above, which is the set of games a
+   viewer has saved with the bookmark and predates this.
+   ============================================================ */
+const REMIND_KEY = "gdn.remind";
+const REMIND_WHEN_KEY = "gdn.remind.when";
+/* When a reminder goes, as the setting offers it, morning first. "The
+   morning of" is one summary at 8 a.m. on each day a followed team plays,
+   listing those games; every other choice is one reminder per game, that
+   long before it. One hour is the default: soon enough to matter, early
+   enough to find the right app. */
+const REMIND_CHOICES = [
+  {id:"morning", label:"The morning of (8 a.m.)"},
+  {id:"180", label:"3 hours before", lead:180*60000, phrase:"3 hours"},
+  {id:"120", label:"2 hours before", lead:120*60000, phrase:"2 hours"},
+  {id:"60",  label:"1 hour before",  lead:60*60000,  phrase:"1 hour"},
+  {id:"30",  label:"30 minutes before", lead:30*60000, phrase:"30 min"}
+];
+const REMIND_DEFAULT = "60";
+/* The morning summary's hour, on the phone's own clock. It covers games
+   from then until the same hour the next day, so a 4:30 a.m. Premier
+   League kickoff in Vancouver is in the previous morning's summary, read
+   while there is still time to set an alarm. */
+const REMIND_MORNING_HOUR = 8;
+const REMIND_WINDOW = 14*DAY;
+/* iOS holds 64 pending notifications per app and drops the rest without
+   saying so. Fifty keeps the limit this page's own, nearest games first,
+   and the bridge refuses a longer list outright. */
+const REMIND_MAX = 50;
+/* A title is one line on a lock screen; a body wraps, and the morning
+   summary needs room for a day's games. */
+const REMIND_TITLE_MAX = 120;
+const REMIND_BODY_MAX = 240;
+/* A reminder due in the next few seconds is not scheduled: by the time
+   the list has crossed the bridge its moment may have passed, and the
+   bridge refuses a list holding a time that is not in the future. */
+const REMIND_SLACK = 15000;
+/* Read strictly as a boolean, like every other switch kept here. Not in
+   the share link: it is a setting of this phone, not of a board. */
+let remindOn = LS.get(REMIND_KEY, false) === true;
+/* A stored choice the page no longer offers falls back to the default. */
+let remindWhen = remindChoice(LS.get(REMIND_WHEN_KEY, REMIND_DEFAULT)).id;
+/* What iOS last said, when it was not "granted". */
+let remindBlocked = false;
+/* The list last handed over in this launch, so a pass that would
+   schedule exactly what is already pending costs nothing. */
+let remindSynced = null;
+/* Nothing is replaced until a schedule has loaded in this launch. The
+   board is empty for a moment at startup and stays empty offline, and
+   replacing with that would cancel good alerts in favour of none. */
+let remindReady = false;
+let remindWork = Promise.resolve();
+
+function remindApi(){
+  const n = typeof window !== "undefined" ? window.GDNNative : null;
+  return (n && n.isNative && n.alerts) ? n.alerts : null;
+}
+function remindChoice(id){
+  return REMIND_CHOICES.find(c => c.id === id) || REMIND_CHOICES.find(c => c.id === REMIND_DEFAULT);
+}
+
+/* What the notification id is derived from. The ESPN event id where the
+   feed gave one, because it survives a moved kickoff; otherwise the
+   pairing and its listing date. Never the row id, which is numbered in
+   load order and differs from one launch to the next. */
+function alertKey(g){
+  if(g.eid != null && g.eid !== "") return g.comp + ":" + g.eid;
+  return g.comp + ":" + (g.home && g.home.id) + ":" + (g.away && g.away.id) + ":" + listingDay(g.start);
+}
+/* A stable positive 31-bit integer, which is what iOS wants for an id:
+   FNV-1a over the key, top bit dropped, and never zero. */
+function alertId(key){
+  const s = String(key);
+  let h = 2166136261 >>> 0;
+  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h & 0x7fffffff) || 1;
+}
+
+/* Every upcoming game of a followed team in the next fourteen days,
+   nearest first.
+
+   Followed means followed: a club that is on the board only because a
+   race it is in was pinned is not one the viewer asked to be told about.
+   Rugby, tennis and cycling are followed as a sport or an event rather
+   than as a team, and are not "my teams' games". A hidden competition
+   is skipped, as it is everywhere else. When the moment a game's
+   reminder would go has passed is for the choice to decide (gameAlerts,
+   morningAlerts), so this keeps every game that has not started. */
+function alertGames(now){
+  return GAMES.filter(g => g && !g.rugby && !g.tennis && !g.event && g.home && g.away
+      && (selected.has(g.home.id) || selected.has(g.away.id))
+      && !hiddenComps.has(g.comp)
+      && !(g.result && g.result.status === "final")
+      && Number.isFinite(g.start)
+      && g.start > now
+      && g.start <= now + REMIND_WINDOW)
+    .sort((a,b) => a.start - b.start || alertKey(a).localeCompare(alertKey(b)));
+}
+
+function alertClip(text, max){
+  const cap = max || REMIND_TITLE_MAX;
+  const t = String(text).replace(/\s+/g, " ").trim();
+  return t.length <= cap ? t : t.slice(0, cap - 1).trimEnd() + "\u2026";
+}
+
+/* Where it is on, in the rights table's own confidence. A confirmed
+   carrier is named; an expected one is named as expected; and where the
+   table does not know, the alert says so rather than guessing. A carrier
+   may state its own confidence, which then outranks its rule's. */
+function alertCarriers(g){
+  const rights = resolveRights(g);
+  if(!rights || rights.confidence === "unknown") return "carrier not confirmed";
+  const sure = [], maybe = [];
+  (rights.carriers || []).forEach(w => {
+    if(!w || !w.name) return;
+    const c = w.confidence || rights.confidence;
+    if(c === "confirmed") sure.push(w.name);
+    else if(c === "expected") maybe.push(w.name);
+  });
+  const parts = [];
+  if(sure.length) parts.push("on " + sure.join(", "));
+  if(maybe.length) parts.push("expected on " + maybe.join(", "));
+  return parts.length ? parts.join(" \u00b7 ") : "carrier not confirmed";
+}
+
+/* The two lines of the notification. Nothing here reads a result: a
+   reminder is sent before the game, and a lock screen is the last place
+   a hidden score should turn up. */
+function alertText(g, choice){
+  const c = choice && choice.lead ? choice : remindChoice("30");
+  return {
+    title: alertClip(fullName(g.away) + " at " + fullName(g.home), REMIND_TITLE_MAX),
+    body: alertClip("Starts in " + c.phrase + " \u00b7 " + alertCarriers(g), REMIND_BODY_MAX)
+  };
+}
+
+/* One reminder per game, the chosen time before it, at most fifty. A
+   game whose moment has already gone by gets none: there is nothing left
+   to schedule. */
+function gameAlerts(now, choice){
+  const out = [], used = new Set();
+  alertGames(now).filter(g => g.start - choice.lead > now + REMIND_SLACK).forEach(g => {
+    if(out.length >= REMIND_MAX) return;
+    const id = alertId(alertKey(g));
+    if(used.has(id)) return;          // a hash collision keeps the nearer game
+    used.add(id);
+    const text = alertText(g, choice);
+    out.push({id, at: g.start - choice.lead, title: text.title, body: text.body});
+  });
+  return out;
+}
+
+/* The morning a game belongs to: its own day, or the day before when it
+   starts before the summary hour. */
+function morningDay(ms){
+  const d = new Date(ms);
+  if(d.getHours() < REMIND_MORNING_HOUR) d.setDate(d.getDate() - 1);
+  return ymd(d);
+}
+function morningAt(key){
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d, REMIND_MORNING_HOUR, 0, 0, 0).getTime();
+}
+/* A team's own short name where it has one: "Canucks at Red Wings" reads
+   at a glance in a list where "Vancouver Canucks at Detroit Red Wings"
+   would fill the lock screen with two games. */
+const alertShort = t => (t && (t.name || fullName(t))) || "?";
+
+/* One summary per day a followed team plays, at 8 a.m.: when each game
+   starts, who, and where it is on. Games are listed in order until the
+   text is full, then counted. A morning already past is skipped. */
+function morningAlerts(now){
+  const days = new Map();
+  alertGames(now).forEach(g => {
+    const key = morningDay(g.start);
+    if(!days.has(key)) days.set(key, []);
+    days.get(key).push(g);
+  });
+  const out = [];
+  for(const [key, games] of days){
+    const at = morningAt(key);
+    if(at <= now + REMIND_SLACK || out.length >= REMIND_MAX) continue;
+    const parts = games.map(g => (localKey(g.start) === key ? "" : "Tomorrow ")
+      + fmtTime(g.start) + " " + alertShort(g.away) + " at " + alertShort(g.home) + ", " + alertCarriers(g));
+    let body = "";
+    for(let i = 0; i < parts.length; i++){
+      const rest = parts.length - i - 1;
+      const next = (body ? body + "; " : "") + parts[i];
+      const tail = rest ? "; and " + rest + " more" : "";
+      if(body && (next + tail).length > REMIND_BODY_MAX){ body += "; and " + (rest + 1) + " more"; break; }
+      body = next;
+    }
+    out.push({id: alertId("morning:" + key), at,
+      title: alertClip(games.length === 1 ? "Game day" : "Game day \u00b7 " + games.length + " games", REMIND_TITLE_MAX),
+      body: alertClip(body, REMIND_BODY_MAX)});
+  }
+  return out;
+}
+
+function alertList(now){
+  const choice = remindChoice(remindWhen);
+  return choice.lead ? gameAlerts(now, choice) : morningAlerts(now);
+}
+
+function renderRemind(){
+  if(typeof document === "undefined") return;
+  const row = document.getElementById("remindRow");
+  if(!row) return;
+  if(!remindApi()){ row.setAttribute("hidden", ""); return; }
+  row.removeAttribute("hidden");
+  document.getElementById("remindToggle").setAttribute("aria-checked", String(remindOn));
+  const whenRow = document.getElementById("remindWhenRow"), whenSel = document.getElementById("remindWhen");
+  if(whenRow && whenSel){
+    if(!whenSel.options.length){
+      whenSel.innerHTML = REMIND_CHOICES.map(c => '<option value="' + esc(c.id) + '">' + esc(c.label) + '</option>').join("");
+    }
+    whenSel.value = remindWhen;
+    if(remindOn) whenRow.removeAttribute("hidden"); else whenRow.setAttribute("hidden", "");
+  }
+  const note = document.getElementById("remindNote");
+  if(remindBlocked){
+    note.textContent = "Notifications for \u201cIs It On?\u201d are off in iOS Settings. "
+      + "Turn them on there, then switch this on again.";
+    note.removeAttribute("hidden");
+  } else {
+    note.textContent = "";
+    note.setAttribute("hidden", "");
+  }
+}
+
+/* One pass at a time, in order, so a switch-off can never be overtaken
+   by a replace that started before it. */
+function remindQueue(task){
+  const run = remindWork.then(task, task);
+  remindWork = run.catch(()=>{});
+  return run;
+}
+
+/* Bring the phone's pending alerts into line with the board: cancel
+   what is pending, schedule what is true now.
+
+   After a schedule load and on returning to the app it is `force`d, so
+   the whole list is replaced whether or not it looks changed — those are
+   the moments a kickoff may have moved, and replacing is also what puts
+   right anything the phone lost on its own. Saving a choice calls it
+   unforced, and then an unchanged list costs nothing: persist() runs on
+   every tap, and most taps change no game. */
+function syncAlerts(force){
+  const api = remindApi();
+  if(!api || !remindOn || !remindReady) return Promise.resolve(false);
+  return remindQueue(async () => {
+    if(!remindOn) return false;
+    const list = alertList(Date.now());
+    const sig = JSON.stringify(list);
+    if(!force && sig === remindSynced && !remindBlocked) return false;
+    /* Permission can be taken away in Settings while the switch here
+       stays on. Nothing can be scheduled then, and the row says why. */
+    const status = await api.status();
+    if(status !== "granted"){
+      if(!remindBlocked){ remindBlocked = true; renderRemind(); }
+      return false;
+    }
+    if(remindBlocked){ remindBlocked = false; renderRemind(); }
+    await api.replace(list);
+    remindSynced = sig;
+    return true;
+  }).catch(e => { console.warn("Could not update game reminders", e); return false; });
+}
+
+/* The switch. Turning it on is the only place permission is asked for;
+   turning it off cancels everything pending, whatever was scheduled. */
+function setRemind(on){
+  const api = remindApi();
+  if(!api) return Promise.resolve(false);
+  return remindQueue(async () => {
+    if(!on){
+      remindOn = false; remindBlocked = false; remindSynced = null;
+      LS.set(REMIND_KEY, false);
+      renderRemind();
+      await api.clear();
+      return false;
+    }
+    let status = await api.status();
+    if(status === "prompt") status = await api.request();
+    if(status !== "granted"){
+      remindOn = false; remindBlocked = true;
+      LS.set(REMIND_KEY, false);
+      renderRemind();
+      return false;
+    }
+    remindOn = true; remindBlocked = false; remindSynced = null;
+    LS.set(REMIND_KEY, true);
+    renderRemind();
+    return true;
+  }).then(on => { if(on) return syncAlerts(true).then(()=>true); return false; })
+    .catch(e => { console.warn("Could not change game reminders", e); renderRemind(); return false; });
+}
+
+/* The time choice. Kept whether or not reminders are on, and applied at
+   once when they are: every pending reminder is replaced by the new
+   timing. */
+function setRemindWhen(id){
+  remindWhen = remindChoice(id).id;
+  LS.set(REMIND_WHEN_KEY, remindWhen);
+  remindSynced = null;
+  renderRemind();
+  return syncAlerts(true);
+}
 /* The matchup-only rail is also the boundary for fast score traffic.
    Filters can hide a league in the full list, but they do not make a game
    the viewer follows stop being part of today's agenda. */
@@ -4149,6 +4643,16 @@ function countdownText(ms, now){
   if(m>0) return "in "+m+"m "+pad(s)+"s";
   return "starting now";
 }
+/* The window's countdown: to the minute, in words. It repaints every 30
+   seconds, so a seconds count would sit still and then jump. */
+function startsIn(ms, now){
+  const min = Math.max(0, Math.round((ms - now) / 60000));
+  if(min < 1) return "Starting now";
+  const d = Math.floor(min / 1440), h = Math.floor(min % 1440 / 60), m = min % 60;
+  if(d > 0) return "Starts in " + d + (d === 1 ? " day" : " days") + (d < 2 && h ? " " + h + " h" : "");
+  if(h > 0) return "Starts in " + h + " h" + (m ? " " + m + " min" : "");
+  return "Starts in " + m + " min";
+}
 /* A bookmark, not a bell: nothing here schedules a notification, and a
    bell icon promises one. Saving a game is local to this browser. */
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4Z"/></svg>';
@@ -4161,11 +4665,72 @@ function saveButton(id, on, what){
     + ' aria-label="'+esc(label)+'">'+BELL+'</button>';
 }
 function orderedTeams(g){
-  /* Rugby is written home v away, like soccer and unlike the North
-     American "away at home". Getting this wrong would not merely read
-     oddly: `flip` is what decides which way round a score is printed. */
-  if(g.rugby) return {a:g.home,b:g.away,sep:"v",flip:false};
-  return SOCCER[g.comp] ? {a:g.home,b:g.away,sep:"vs",flip:false} : {a:g.away,b:g.home,sep:"at",flip:true};
+  /* Away first, home second, "at" between, in every sport: "LA at New
+     York", the way listings and broadcasts write a game and the way the
+     reminders already title one. Soccer and rugby used to be written home
+     v away, so the board read two ways down one day. `flip` is what
+     decides which way round a score is printed, so it is always set. */
+  return {a:g.away,b:g.home,sep:"at",flip:true};
+}
+/* Every club is written one way: its full name, in one size and weight,
+   "Vancouver Canucks" and "Vancouver Whitecaps" alike. Splitting a city
+   off as a small line above worked for the four North American leagues
+   but not for soccer, where most names have no city to split ("Real Salt
+   Lake", "Liverpool"), so two clubs from the same city looked like two
+   different conventions. A long name wraps onto two even lines on a
+   phone (text-wrap: balance), "Detroit / Red Wings" rather than
+   "Detroit Red / Wings". */
+function teamNameHtml(t, comp){
+  return '<span class="g-name">'+esc(fullName(t))+'</span>';
+}
+/* Team logos, for a bit of colour beside the name.
+
+   They are ESPN's, named by ESPN for each team in the same feeds the
+   scores come from, and loaded from its image server at the size shown.
+   A team keeps only the part of the address after /i/teamlogos/, and only
+   when it is a plain PNG path there (logoPath; scripts/lib/logos.mjs holds
+   the same check for the schedule file). A team ESPN names no logo for,
+   a tennis player and a cycling race simply have none, and a logo that
+   fails to load is hidden and not asked for again this session.
+
+   LOGOS.on is the off switch: a schedule file that says logos:false
+   turns them off in every installed app at its next refresh. */
+const LOGO_BASE = "https://a.espncdn.com/i/teamlogos/";
+const LOGO_SIZED = "https://a.espncdn.com/combiner/i?img=/i/teamlogos/";
+const BAD_LOGOS = new Set();
+const LOGOS = {on:true};
+function logoPath(v){
+  let s = String(v == null ? "" : v).trim();
+  if(s.startsWith(LOGO_BASE)) s = s.slice(LOGO_BASE.length);
+  else if(/^[a-z][a-z0-9+.-]*:/i.test(s) || s.startsWith("/")) return "";
+  return /^[a-z0-9][a-z0-9_-]*(\/[a-z0-9][a-z0-9_-]*){1,4}\.png$/i.test(s) ? s : "";
+}
+function noteLogo(team, v){
+  const path = logoPath(v);
+  if(team && path) team.logo = path;
+  return team;
+}
+/* px is the size on screen; the file asked for is three times that, so
+   it stays sharp on a phone. Decorative: the name is right beside it. */
+function logoHtml(t, px, cls){
+  if(!LOGOS.on || !t || !t.logo || BAD_LOGOS.has(t.logo)) return "";
+  const n = px * 3;
+  return '<img class="g-logo'+(cls ? " "+cls : "")+'" src="'+esc(LOGO_SIZED+t.logo+"&w="+n+"&h="+n)+'" data-logo="'+esc(t.logo)
+    + '" alt="" width="'+px+'" height="'+px+'" loading="lazy" decoding="async">';
+}
+/* The two logos of one game. When only one side has a logo, the other
+   gets an empty box of the same size, so the two names still sit level. */
+function logoPair(a, b, px, cls){
+  const la = logoHtml(a, px, cls), lb = logoHtml(b, px, cls);
+  const gap = '<span class="g-logo'+(cls ? " "+cls : "")+'" aria-hidden="true"></span>';
+  return (la || lb) ? [la || gap, lb || gap] : ["", ""];
+}
+/* The score between the two names, for the side-by-side phone layout:
+   away first like the names, the winner's figure at full strength. */
+function midScore(sc, live, final){
+  const w = final && sc[0] !== sc[1] ? (sc[0] > sc[1] ? 0 : 1) : -1;
+  return '<span class="mid-score'+(live ? " live" : "")+'" aria-hidden="true">'
+    + '<b'+(w === 0 ? ' class="win"' : '')+'>'+sc[0]+'</b><i>&ndash;</i><b'+(w === 1 ? ' class="win"' : '')+'>'+sc[1]+'</b></span>';
 }
 const scoreFor = (g,s) => orderedTeams(g).flip ? [s.score[1],s.score[0]] : [s.score[0],s.score[1]];
 
@@ -4244,8 +4809,9 @@ function eventRow(g, now){
 
   const on = alerts.has(g.id);
   const bell = saveButton(g.id, on, g.race || "this race");
+  const open = '<button type="button" class="g-open" data-open="'+esc(String(g.id))+'" aria-haspopup="dialog">Details<span class="vh">: '+esc([g.race, g.stage].filter(Boolean).join(", "))+'</span></button>';
   return '<div class="game event-game'+(racing?" is-live":"")+'" data-game-id="'+esc(String(g.id))+'" tabindex="-1">'+timeCell
-    + '<div class="g-match">'+title+meta+'</div>' + watch + right + bell + '</div>';
+    + '<div class="g-match">'+title+meta+'</div>' + watch + right + bell + open + '</div>';
 }
 
 /* What the venue's own calendar says, when it disagrees with the
@@ -4303,10 +4869,14 @@ function rugbyRow(g, now){
   if(vnote) timeCell += '<span class="venue-day">'+esc(vnote)+'</span>';
   timeCell += '</div>';
 
-  const side = (t, starred) => '<span class="g-team'+(starred?" starred":"")+(t.tbdSide?" tbd":"")+'">'
-    + crest(t)+esc(t.name)+(starred?'<span class="star-pip" aria-label="Starred nation">&#9733;</span>':"")+'</span>';
-  const teams = '<div class="g-teams">'+side(g.home,starA)
-    + '<span class="at">v</span>'+side(g.away,starB)+'</div>';
+  const side = (t, starred) => '<span class="g-side"><span class="g-team'+(starred?" starred":"")+(t.tbdSide?" tbd":"")+'">'
+    + '<span class="g-name">'+esc(t.name)+'</span>'+(starred?'<span class="star-pip" aria-label="Starred nation">&#9733;</span>':"")+'</span></span>';
+  /* Away at home, like every other row; the score follows (flipped below). */
+  const scored = !!(g.result && g.result.score && reveal && state !== "scheduled" && state !== "unknown");
+  const teams = '<div class="g-teams'+(scored ? " scored" : "")+'">'+side(g.away,starB)
+    + '<span class="at">at</span>'
+    + (scored ? midScore([g.result.score[1], g.result.score[0]], live, state === "final") : '')
+    + side(g.home,starA)+'</div>';
 
   const place = g.venue && (g.venue.name || g.venue.city)
     ? (g.venue.name || g.venue.city) + (g.venue.city && g.venue.name ? ", "+g.venue.city : "") : "";
@@ -4350,7 +4920,7 @@ function rugbyRow(g, now){
       + (live?'<span class="dot-live"></span>':"")+esc(detail||said)+'</span>'
       + '<span class="conf-note">'+(state==="final"?"No score available":"No score yet")+'</span>';
   } else if(reveal){
-    const sc = g.result.score;
+    const sc = [g.result.score[1], g.result.score[0]];
     scoreCell += '<span class="score-line">'+sc[0]+' &ndash; '+sc[1]+'</span>'
       + '<span class="score-state'+(live?" live":"")+'">'
       + (live?'<span class="dot-live"></span>':"")+esc(detail||said)+'</span>';
@@ -4362,7 +4932,7 @@ function rugbyRow(g, now){
   scoreCell += '</div>';
 
   const bell = saveButton(g.id, alerts.has(g.id), g.home.name + " v " + g.away.name);
-  return '<div class="game'+(live?" is-live":"")+(starA||starB?" has-star":"")+'" data-game-id="'+esc(String(g.id))+'" tabindex="-1">'
+  return '<div class="game matchup'+(live?" is-live":"")+(scored?" scored":"")+(starA||starB?" has-star":"")+'" data-game-id="'+esc(String(g.id))+'" tabindex="-1">'
     + timeCell+'<div class="g-match">'+teams+meta+'</div>'+watch+scoreCell+bell+'</div>';
 }
 
@@ -4622,8 +5192,9 @@ function tennisRow(g, now){
      the title and left in the button is not blanked. */
   const label = m.players.map(p=>playerSpoiled(m, p) ? TBD_PLAYER.name : p.name).join(" v ");
   const bell = saveButton(g.id, alerts.has(g.id), label);
+  const open = '<button type="button" class="g-open" data-open="' + esc(String(g.id)) + '" aria-haspopup="dialog">Details<span class="vh">: ' + esc(label) + '</span></button>';
   return '<div class="game tennis-game' + (state.live ? " is-live" : "") + '" data-game-id="' + esc(String(g.id)) + '" tabindex="-1">' + timeCell
-    + '<div class="g-match">' + title + meta + '</div>' + watch + right + bell + '</div>';
+    + '<div class="g-match">' + title + meta + '</div>' + watch + right + bell + open + '</div>';
 }
 
 function gameRow(g, now){
@@ -4662,17 +5233,20 @@ function gameRow(g, now){
      the record already counts that game, so showing it anywhere would
      announce the result the person asked not to see. The judgement is
      per team and made once per render, in spoiledTeams above. */
-  const side = (t, mine, tbd) => {
+  const logos = logoPair(o.a, o.b, 26);
+  const side = (t, mine, tbd, logo) => {
     const line = (t && SPOILED.has(t.id)) ? null : recordLine(t, g.comp);
     return '<span class="g-side">'
-      + '<span class="g-team'+(mine?"":" dim")+(tbd?" tbd":"")+'">'+crest(t)+esc(fullName(t))+'</span>'
+      + '<span class="g-team'+(mine?"":" dim")+(tbd?" tbd":"")+(logo?" has-logo":"")+'">'+logo+teamNameHtml(t, g.comp)+'</span>'
       + (line ? '<span class="g-rec">'+esc(line)+'</span>' : '')
       + '</span>';
   };
-  const teams = '<div class="g-teams">'
-    + side(o.a, mineA, false)
+  const scored = !!(reveal && st.score && (st.status === "final" || st.status === "live"));
+  const teams = '<div class="g-teams'+(scored ? " scored" : "")+'">'
+    + side(o.a, mineA, !o.a, logos[0])
     + '<span class="at">'+o.sep+'</span>'
-    + side(o.b, mineB, !o.b) + '</div>';
+    + (scored ? midScore(scoreFor(g, st), st.status === "live", st.status === "final") : '')
+    + side(o.b, mineB, !o.b, logos[1]) + '</div>';
 
   const meta = '<div class="g-meta">'
     + '<span class="lg-tag" style="background:'+c.color+'">'+esc(c.short)+'</span>'
@@ -4731,8 +5305,592 @@ function gameRow(g, now){
   scoreCell += '</div>';
 
   const on = alerts.has(g.id);
-  const bell = saveButton(g.id, on, fullName(g.home) + " v " + fullName(g.away));
-  return '<div class="game'+(st.status==="live"?" is-live":"")+'" data-game-id="'+esc(String(g.id))+'" tabindex="-1">'+timeCell+'<div class="g-match">'+teams+meta+'</div>'+watch+scoreCell+bell+'</div>';
+  const bell = saveButton(g.id, on, matchupLabel(g));
+  /* The whole row opens the game's window; this button is the same door
+     for a keyboard or a screen reader, out of sight until focused. */
+  const open = '<button type="button" class="g-open" data-open="'+esc(String(g.id))+'" aria-haspopup="dialog">Details<span class="vh">: '+esc(matchupLabel(g))+'</span></button>';
+  const sched = st.status==="scheduled" && ts.state!=="tbd";
+  return '<div class="game matchup'+(st.status==="live"?" is-live":"")+(scored?" scored":"")+(sched?" is-sched":"")+'" data-game-id="'+esc(String(g.id))+'" tabindex="-1">'+timeCell+'<div class="g-match">'+teams+meta+'</div>'+watch+scoreCell+bell+open+'</div>';
+}
+
+/* ---- a game's own window -------------------------------------------
+   The phone row says who, when and where to watch, and no more. A tap
+   brings up this window with the rest: the full date and how long until
+   it, both records, the venue, every carrier and why it is listed, the
+   series, and saving. It is a sheet over the board, not a page, so
+   closing it leaves the board exactly where it was. */
+const fmtLongDay = ms => new Intl.DateTimeFormat(undefined,{weekday:"long",month:"long",day:"numeric"}).format(new Date(ms));
+const stripTags = h => String(h || "").replace(/<[^>]+>/g, "");
+/* The pieces every window shares, in the same places for every sport:
+   the league and round on top, the close button, the facts table, the
+   Save button at the foot. */
+function sheetHead(c, stage){
+  return '<div class="sd-head"><span class="lg-tag" style="background:'+c.color+'">'+esc(c.short)+'</span>'
+    + (stage ? '<span class="sd-stage">'+esc(stage)+'</span>' : '')
+    + '<button type="button" class="sd-close" data-sheet-close aria-label="Close">&times;</button></div>';
+}
+function sheetFacts(rows){
+  return '<dl class="sd-facts">' + rows.filter(r => r && r[1]).map(r => '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join("") + '</dl>';
+}
+function sheetSave(id, on){
+  return '<button type="button" class="sd-save" data-alert="'+esc(id)+'" aria-pressed="'+on+'">'+BELL
+    + '<span>'+(on ? "Saved" : "Save game")+'</span></button>';
+}
+function sheetWatch(rights){
+  return '<span class="sd-watch">' + (rights.carriers.length
+    ? rights.carriers.map(w => carrierHtml(w, rights)).join("")
+    : '<span class="svc unconfirmed"><span class="pip"></span>Coverage not confirmed</span>') + '</span>';
+}
+function sheetWhen(g){
+  return esc(fmtLongDay(g.start)) + (g.timeKnown === false ? '' : ' &middot; ' + esc(fmtTime(g.start)));
+}
+
+/* Tennis: the two players with their country and ranking where a team's
+   record sits, the sets where a team sport's periods sit (tiebreak points
+   beside the set they decided), and the tournament, round and court below.
+   Names and order follow the row's rules: a player whose earlier match is
+   hidden is shown as TBD, and nothing says who won until revealed. */
+function tennisDetail(g, now){
+  const m = g.match, c = COMPS[g.comp] || {short:g.comp, color:"#555"};
+  const reveal = showScores || revealed.has(g.id);
+  const settled = m.winner != null, show = settled && reveal;
+  const played = (m.sets || []).some((_, i) => setText(m, i));
+  const state = TENNIS_STATE[m.status] || TENNIS_STATE.unknown;
+  const shown = i => { const p = m.players[i]; return !p || p.tbd || playerSpoiled(m, p) ? null : p; };
+  const side = i => {
+    const p = shown(i);
+    if(!p) return '<div class="sd-side"><span class="sd-name"><span class="g-name">TBD</span></span></div>';
+    const rank = rankLine(p, m.tour, now);
+    return '<div class="sd-side'+(show && m.winner !== i ? " lost" : "")+'"><span class="sd-name"><span class="g-name">'+esc(p.name)+'</span></span>'
+      + (p.country || rank ? '<span class="sd-rec">'+esc([p.country, rank].filter(Boolean).join(" \u00b7 "))+'</span>' : '') + '</div>';
+  };
+  let status;
+  if(m.status === "scheduled") status = m.timeKnown ? esc(startsIn(g.start, now)) : "Time not yet published";
+  else if((played || settled) && !reveal) status = esc(state.text) + ' <button type="button" class="hidden-score" data-reveal="'+esc(g.id)+'">Reveal score</button>';
+  else status = (state.live ? '<span class="dot-live"></span>' : '') + esc(state.text) + (state.note ? ' &middot; ' + esc(state.note) : '');
+  let line = "";
+  if(played && reveal){
+    const n = (m.sets || []).length;
+    const cell = (i, k) => {
+      const pair = m.sets[k] || [null, null], tb = (m.tiebreaks || [])[k];
+      const v = pair[i] == null ? "" : String(pair[i]);
+      const lostTb = tb && tb[0] != null && tb[1] != null && tb[i] < tb[1 - i];
+      return '<td'+(settled && pair[i] > pair[1 - i] ? ' class="sd-x"' : '')+'>'+esc(v)+(lostTb ? '<sup>'+tb[i]+'</sup>' : '')+'</td>';
+    };
+    const row = i => { const p = shown(i); return '<tr><th scope="row">'+esc(p ? (p.short || p.name) : "TBD")+'</th>'+Array.from({length:n}, (_, k) => cell(i, k)).join("")+'</tr>'; };
+    line = '<div class="sd-details"><div class="sd-line-wrap"><table class="sd-line"><thead><tr><th></th>'
+      + Array.from({length:n}, (_, k) => '<th scope="col">Set '+(k + 1)+'</th>').join("") + '</tr></thead><tbody>'+row(0)+row(1)+'</tbody></table></div></div>';
+  }
+  const t = tourneyOf(g);
+  const label = [0, 1].map(i => shown(i) ? shown(i).name : "TBD").join(" v ");
+  /* Sets won sit in the middle, where a team sport's score does, once the
+     match is over and revealed. A walkover has no sets to count. */
+  const mid = show && played ? midScore([setsWon(m, 0), setsWon(m, 1)], false, true) : '<span class="at">v</span>';
+  return sheetHead(c, m.round)
+    + '<h2 class="vh" id="sheetTitle">'+esc(label)+'</h2>'
+    + '<div class="sd-teams'+(show && played ? " scored" : "")+'">'+side(0)+mid+side(1)+'</div>'
+    + '<p class="sd-status'+(state.live ? " live" : "")+'">'+status+'</p>'
+    + line
+    + sheetFacts([["When", sheetWhen(Object.assign({}, g, {timeKnown:m.timeKnown}))],
+        ["Event", t ? esc(t.name) + (t.major ? ' <span class="slam">Slam</span>' : '') : ""],
+        ["Where", esc([m.court, m.venue].filter(Boolean).join(", "))],
+        ["Watch", sheetWatch(visibleRights(g, now))]])
+    + sheetSave(g.id, alerts.has(g.id));
+}
+
+/* A race: one name instead of two sides, the stage and route under it,
+   and the stage result where a match's scoring would be, behind the same
+   Reveal as the row. */
+function eventDetail(g, now){
+  const c = COMPS[g.comp] || {short:g.comp, color:"#555"};
+  const reveal = showScores || revealed.has(g.id);
+  const day = localKey(g.start), today = ymd(new Date(now));
+  let status;
+  if(g.podium) status = reveal ? "Finished" : 'Finished <button type="button" class="hidden-score" data-reveal="'+esc(g.id)+'">Reveal result</button>';
+  else if(day > today || (g.timeKnown && now < g.start)) status = g.timeKnown ? esc(startsIn(g.start, now)) : "Race day";
+  else if(g.finishUtc && now > g.finishUtc) status = "Finished &middot; awaiting result";
+  else if(day === today) status = '<span class="dot-live"></span>Racing now';
+  else status = "Finished";
+  let result = "";
+  if(reveal && (g.podium || (g.leader && g.leaderStage))){
+    result = '<div class="sd-details">';
+    if(g.podium) result += '<h3 class="sd-h">Stage result</h3><ol class="sd-events">'
+      + g.podium.map((n, i) => '<li><span class="sd-when">'+(i + 1)+'</span><span class="sd-abbr"></span><span class="sd-what">'+esc(n)+'</span></li>').join("") + '</ol>';
+    if(g.leader && g.leaderStage) result += '<h3 class="sd-h">Overall leader</h3><ul class="sd-stand"><li><span>'+esc(g.leader)+' &middot; after stage '+g.leaderStage+'</span></li></ul>';
+    result += '</div>';
+  }
+  const label = [g.race, g.stage].filter(Boolean).join(", ");
+  return sheetHead(c, g.stage)
+    + '<h2 class="vh" id="sheetTitle">'+esc(label)+'</h2>'
+    + '<div class="sd-teams sd-solo"><div class="sd-side"><span class="sd-name"><span class="g-name">'+esc(g.race)+'</span></span>'
+    + (g.route ? '<span class="sd-rec">'+esc(g.route)+'</span>' : '') + '</div></div>'
+    + '<p class="sd-status">'+status+'</p>'
+    + result
+    + sheetFacts([["When", sheetWhen(g) + (g.finishUtc ? ' &middot; est. finish ' + esc(fmtTime(g.finishUtc)) : '')],
+        ["Distance", g.km ? esc(String(g.km)) + " km" : ""],
+        ["Watch", sheetWatch(visibleRights(g, now))]])
+    + sheetSave(g.id, alerts.has(g.id));
+}
+
+function gameDetail(g, now){
+  if(g.match) return tennisDetail(g, now);
+  if(g.race) return eventDetail(g, now);
+  const st = stateOf(g, now), ts = timeState(g, now);
+  const c = COMPS[g.comp] || {short:g.comp, color:"#555"};
+  const o = orderedTeams(g);
+  if(ts.state==="tbd") o.a = null;
+  const reveal = showScores || revealed.has(g.id);
+  const scored = !!(reveal && st.score && (st.status==="final" || st.status==="live"));
+  const logos = logoPair(o.a, o.b, 44, "sd-logo");
+  const side = (t, logo) => {
+    const line = (t && SPOILED.has(t.id)) ? null : recordLine(t, g.comp);
+    return '<div class="sd-side">'+logo+'<span class="sd-name">'+teamNameHtml(t, g.comp)+'</span>'
+      + (line ? '<span class="sd-rec">'+esc(line)+'</span>' : '') + '</div>';
+  };
+  const mid = scored ? midScore(scoreFor(g, st), st.status==="live", st.status==="final")
+                     : '<span class="at">'+o.sep+'</span>';
+  let status;
+  if(ts.state==="tbd") status = "Opponent TBD &middot; draw ~"+esc(fmtShortDate(g.drawAt));
+  else if(st.status==="scheduled") status = ts.state==="tbc" ? "Time to be confirmed" : esc(startsIn(g.start, now));
+  else if(st.status==="unknown") status = "Status unavailable";
+  else if(st.status==="live") status = '<span class="dot-live"></span>'+esc(st.label || "Live");
+  else status = esc(st.label || "Final");
+  if(st.score && !reveal && (st.status==="final" || st.status==="live"))
+    status += ' <button type="button" class="hidden-score" data-reveal="'+esc(g.id)+'">Reveal score</button>';
+
+  const v = g.venue || {};
+  const where = [v.name, v.city].filter(Boolean).join(", ");
+  const series = stripTags(seriesTag(g));
+  const prov = provenanceOf(g, dataStale);
+  let when = esc(fmtLongDay(g.start))+' &middot; '+esc(fmtTime(g.start));
+  if(ts.state==="tbc") when += ' <span class="conf-note">time to be confirmed</span>';
+  if(g.moved) when += ' <span class="conf-note">moved from '+esc(fmtTime(g.moved))+'</span>';
+  const on = alerts.has(g.id);
+  return sheetHead(c, g.stage)
+    + '<h2 class="vh" id="sheetTitle">'+esc(matchupLabel(g))+'</h2>'
+    + '<div class="sd-teams'+(scored ? " scored" : "")+'">'+side(o.a, logos[0])+mid+side(o.b, logos[1])+'</div>'
+    + '<p class="sd-status'+(st.status==="live" ? " live" : "")+'">'+status+'</p>'
+    + detailsBlock(g, now)
+    /* The rights note is written for whoever maintains the table (sources,
+       trade press, what is still unconfirmed), so it stays a tooltip on
+       the carrier, as on the row, and is not printed here. */
+    + sheetFacts([["When", when], ["Where", esc(where)], ["Watch", sheetWatch(visibleRights(g, now))],
+        ["Series", esc(series)], ["Note", prov ? esc(prov.label) : ""]])
+    + sheetSave(g.id, on);
+}
+let sheetGame = null, sheetOpener = null, sheetEl = null;
+function sheetBox(){
+  if(sheetEl) return sheetEl;
+  sheetEl = document.createElement("div");
+  sheetEl.className = "sheet-back"; sheetEl.hidden = true;
+  sheetEl.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"><div class="sheet-in"></div></div>';
+  sheetEl.addEventListener("click", e => {
+    if(e.target === sheetEl || e.target.closest("[data-sheet-close]")){ closeGame(); return; }
+    const al = e.target.closest("[data-alert]");
+    if(al){ const id = al.getAttribute("data-alert"); alerts.has(id) ? alerts.delete(id) : alerts.add(id); persist(); render(); return; }
+    const rv = e.target.closest("[data-reveal]");
+    if(rv){ revealed.add(rv.getAttribute("data-reveal")); render(); return; }
+    if(e.target.closest("[data-sheet-all]")){ sheetShowAll = true; paintSheet(); }
+  });
+  /* Tab stays inside the window while it is open. */
+  sheetEl.addEventListener("keydown", e => {
+    if(e.key !== "Tab") return;
+    const f = [...sheetEl.querySelectorAll("button, a[href]")].filter(x => x.offsetParent);
+    if(!f.length) return;
+    if(e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length-1].focus(); }
+    else if(!e.shiftKey && document.activeElement === f[f.length-1]){ e.preventDefault(); f[0].focus(); }
+  });
+  document.body.appendChild(sheetEl);
+  return sheetEl;
+}
+function paintSheet(){
+  const g = sheetGame && GAMES.find(x => String(x.id) === sheetGame);
+  if(!g){ closeGame(); return; }
+  const box = sheetBox(), now = Date.now();
+  /* A repaint replaces the window's contents; put focus back on the same
+     control so a keyboard or screen reader does not lose its place. */
+  const was = document.activeElement && box.contains(document.activeElement)
+    ? (document.activeElement.matches(".sd-close") ? ".sd-close" : document.activeElement.matches(".sd-save") ? ".sd-save" : null) : null;
+  box.querySelector(".sheet-in").innerHTML = gameDetail(g, now);
+  if(was){ const f = box.querySelector(was); if(f) f.focus(); }
+  ensureDetails(g, now);
+}
+function openGame(id, opener){
+  sheetGame = String(id); sheetOpener = opener || null;
+  const box = sheetBox();
+  paintSheet();
+  if(!sheetGame) return;
+  box.hidden = false;
+  document.documentElement.classList.add("sheet-open");
+  if(sheetTimer) clearInterval(sheetTimer);
+  sheetTimer = setInterval(() => { if(sheetGame) paintSheet(); }, DETAIL_TTL);
+  const close = box.querySelector(".sd-close");
+  if(close) close.focus();
+}
+function closeGame(){
+  if(!sheetEl || sheetEl.hidden){ sheetGame = null; return; }
+  const id = sheetGame;
+  sheetEl.hidden = true; sheetGame = null;
+  document.documentElement.classList.remove("sheet-open");
+  /* Focus goes back where it came from; if a re-render replaced that row
+     (saving does), to the same game's row as it is now. */
+  let back = sheetOpener && document.contains(sheetOpener) ? sheetOpener : null;
+  if(!back && id) back = [...document.querySelectorAll("#main [data-open]")].find(b => b.getAttribute("data-open") === id) || null;
+  sheetOpener = null;
+  if(sheetTimer){ clearInterval(sheetTimer); sheetTimer = null; }
+  sheetShowAll = false;
+  if(back) back.focus();
+}
+
+/* ---- game details: how it happened, who stood out, three numbers ----
+   From ESPN's game summary, the source the live scores already come
+   from (already named on the privacy page), fetched only when a game's
+   window is open and only once its score may be shown. Every sport fills
+   the same blocks: a score by period, the scoring in time order, the
+   players who stood out, and three team numbers. The parsers were written
+   against real summaries saved in tests/fixtures/summary-*.json; anything
+   missing from a summary simply leaves its block out. */
+const DETAILS = new Map();            // game id -> {model, at, busy, failed}
+const DETAIL_TTL = 30000;             // a live game is asked again after 30 s
+const DETAIL_ROWS = 6;                // scoring rows before "Show all"
+let sheetTimer = null;
+let sheetShowAll = false;
+function detailSport(comp){
+  const p = ESPN_PATH[comp] || "";
+  return p.startsWith("hockey/") ? "hockey" : p.startsWith("basketball/") ? "basketball"
+    : p.startsWith("football/") ? "football" : p.startsWith("baseball/") ? "baseball"
+    : p.startsWith("soccer/") ? "soccer" : null;
+}
+/* Where a game's details come from: ESPN's summary for the leagues it
+   covers, World Rugby's summary and stats for rugby. */
+function detailsSource(g){
+  if(g && g.rugby){
+    const wr = (g.ids || []).find(x => /^wr:/.test(String(x)));
+    return wr ? {sport:"rugby", urls:[RUGBY_WR+"/"+encodeURIComponent(String(wr).slice(3))+"/summary",
+                                    RUGBY_WR+"/"+encodeURIComponent(String(wr).slice(3))+"/stats"]} : null;
+  }
+  const url = detailsUrl(g), sport = g && detailSport(g.comp);
+  return url && sport ? {sport, urls:[url]} : null;
+}
+function detailsUrl(g){
+  if(!g || !g.eid || !ESPN_PATH[g.comp] || String(g.eid).indexOf(":") >= 0) return null;
+  return ESPN+ESPN_PATH[g.comp]+"/summary?event="+encodeURIComponent(g.eid);
+}
+const lastName = n => { const p = String(n || "").trim().split(/\s+/); return p.length > 1 ? p.slice(1).join(" ") : (p[0] || ""); };
+const ordinalWord = n => n + (["th","st","nd","rd"][(n % 100 - 20) % 10] || ["th","st","nd","rd"][n % 100] || "th");
+function parseDetails(sport, json){
+  if(!sport || !json || !json.header) return null;
+  const c = ((json.header.competitions || [])[0]) || {};
+  const comps = c.competitors || [];
+  const away = comps.find(x => x.homeAway === "away"), home = comps.find(x => x.homeAway === "home");
+  if(!away || !home || !away.team || !home.team) return null;
+  const tid = x => String(x.team.id), abbr = x => x.team.abbreviation || x.team.displayName || "";
+  const sideOf = id => String(id) === tid(away) ? "away" : String(id) === tid(home) ? "home" : null;
+  const abbrOf = side => side === "away" ? abbr(away) : side === "home" ? abbr(home) : "";
+  const status = (c.status || {}).type || {};
+  const stat = (x, name) => {
+    const t = ((json.boxscore || {}).teams || []).find(t => t.team && String(t.team.id) === tid(x));
+    const v = t && (t.statistics || []).find(s => s.name === name);
+    return v ? String(v.displayValue) : null;
+  };
+  /* Whole percentages in every sport, as rugby's are. A pair that shares
+     100% (possession, faceoffs) still adds up after rounding: 46.5 and
+     53.5 read 47% and 53%, not 47% and 54%. */
+  const statRow = (label, fn) => {
+    let a = fn(away), h = fn(home);
+    if(a == null || h == null) return null;
+    const na = parseFloat(a), nh = parseFloat(h);
+    if(/%$/.test(a) && /%$/.test(h) && Number.isFinite(na) && Number.isFinite(nh)){
+      const ra = Math.round(na);
+      a = ra + "%"; h = (Math.abs(na + nh - 100) < 0.6 ? 100 - ra : Math.round(nh)) + "%";
+    }
+    return {label, away:a, home:h};
+  };
+  const pct = name => x => { const v = stat(x, name); return v == null ? null : v + "%"; };
+  const leaderOf = (x, name) => {
+    const t = (json.leaders || []).find(t => t.team && String(t.team.id) === tid(x));
+    const cat = t && (t.leaders || []).find(l => l.name === name);
+    const top = cat && (cat.leaders || [])[0];
+    return top && top.athlete ? {who:lastName(top.athlete.displayName), value:String(top.displayValue)} : null;
+  };
+  const m = {sport, final:!!status.completed, awayAbbr:abbr(away), homeAbbr:abbr(home),
+             line:null, notes:[], eventsTitle:"", events:[], standTitle:"", stand:[], stats:[], pre:null};
+  /* Before the game: the season series, and each side's last five where
+     ESPN gives them (soccer does, the North American leagues do not).
+     Oldest first, as ESPN lists them, so the newest result is on the right. */
+  const series = (json.seasonseries || []).find(x => x && x.summary);
+  const form = [away, home].map(x => {
+    const t = (json.lastFiveGames || []).find(t => t.team && String(t.team.id) === tid(x));
+    const r = t ? (t.events || []).map(e => String(e.gameResult || "").toUpperCase()).filter(v => /^[WDLT]$/.test(v)) : [];
+    return r.length ? {side:x === away ? "away" : "home", abbr:abbr(x), results:r} : null;
+  }).filter(Boolean);
+  if(series || form.length) m.pre = {series: series ? String(series.summary) : "", form};
+  const ls = x => (x.linescores || []).map(l => String(l.displayValue));
+  const la = ls(away), lh = ls(home), n = Math.max(la.length, lh.length);
+  const cells = (arr, fill) => Array.from({length:n}, (_, i) => arr[i] != null ? arr[i] : fill);
+
+  if(sport === "hockey"){
+    const so = /SO/.test(status.shortDetail || status.detail || "");
+    const labels = Array.from({length:n}, (_, i) => i < 3 ? ordinalWord(i + 1) : (so && i === n - 1) ? "SO" : (i === 3 ? "OT" : (i - 2) + "OT"));
+    if(n) m.line = {labels, away:cells(la, ""), home:cells(lh, "")};
+    m.eventsTitle = "Goals";
+    (json.plays || []).filter(p => p.scoringPlay).forEach(p => {
+      const parts = p.participants || [];
+      const sc = parts.find(x => x.type === "scorer"), as = parts.filter(x => x.type === "assister");
+      const str = ((p.strength || {}).abbreviation) || "";
+      const tag = /empty.?net/i.test(p.text || "") ? "EN" : str === "power-play" ? "PP" : str === "short-handed" ? "SH" : "";
+      const side = sideOf((p.team || {}).id);
+      m.events.push({when:[(p.period || {}).displayValue, (p.clock || {}).displayValue].filter(Boolean).join(" "), side, abbr:abbrOf(side),
+        text: sc && sc.athlete ? sc.athlete.displayName + (as.length ? " (" + as.map(a => lastName(a.athlete && a.athlete.displayName)).join(", ") + ")" : "") : String(p.text || ""),
+        tag});
+    });
+    m.standTitle = "Goalies";
+    ((json.boxscore || {}).players || []).forEach(t => {
+      const side = sideOf((t.team || {}).id);
+      const g = (t.statistics || []).find(s => s.name === "goalies");
+      if(!g || !side) return;
+      const k = g.keys || [], iS = k.indexOf("saves"), iA = k.indexOf("shotsAgainst");
+      (g.athletes || []).forEach(a => {
+        if(!a.athlete || iS < 0 || iA < 0) return;
+        m.stand.push({side, abbr:abbrOf(side), text:lastName(a.athlete.displayName)+" "+a.stats[iS]+" saves on "+a.stats[iA]});
+      });
+    });
+    m.stand.sort((a, b) => (a.side === "home") - (b.side === "home"));
+    m.stats = [statRow("Shots", x => stat(x, "shotsTotal")),
+      statRow("Power play", x => { const g = stat(x, "powerPlayGoals"), o = stat(x, "powerPlayOpportunities"); return g != null && o != null ? g+"/"+o : null; }),
+      statRow("Faceoffs", pct("faceoffPercent"))].filter(Boolean);
+  }
+  else if(sport === "soccer"){
+    /* Halves, the way the other sports show periods: 1st, 2nd, then extra
+       time and a penalty shootout when a cup tie needed them. */
+    if(n){
+      const labels = Array.from({length:n}, (_, i) => i < 2 ? ordinalWord(i + 1) : "ET" + (i - 1));
+      const pens = away.shootoutScore != null && home.shootoutScore != null;
+      m.line = {labels, away:cells(la, ""), home:cells(lh, ""),
+        extra: pens ? {labels:["Pens"], away:[String(away.shootoutScore)], home:[String(home.shootoutScore)]} : null};
+    }
+    m.eventsTitle = "Goals";
+    (json.keyEvents || []).forEach(k => {
+      const type = ((k.type || {}).text) || "";
+      const red = /red card/i.test(type);
+      if(!k.scoringPlay && !red) return;
+      const og = /own goal/i.test(type), pen = /penalty/i.test(type);
+      const parts = (k.participants || []).map(x => x.athlete && x.athlete.displayName).filter(Boolean);
+      const side = sideOf((k.team || {}).id);   // a goal is filed under the side it counts for, own goals too
+      m.events.push({when:((k.clock || {}).displayValue) || "", side, abbr:abbrOf(side),
+        text:(parts[0] || String(k.shortText || "")) + (!og && !pen && !red && parts[1] ? " (" + lastName(parts[1]) + ")" : ""),
+        tag: red ? "red card" : og ? "own goal" : pen ? "pen" : ""});
+    });
+    m.standTitle = "Goalkeepers";
+    [away, home].forEach(x => {
+      const side = x === away ? "away" : "home";
+      const k = leaderOf(x, "saves");
+      if(k) m.stand.push({side, abbr:abbrOf(side), text:k.who+" "+k.value+(k.value === "1" ? " save" : " saves")});
+    });
+    m.stats = [statRow("Possession", pct("possessionPct")),
+      statRow("Shots on target", x => stat(x, "shotsOnTarget")),
+      statRow("Corners", x => stat(x, "wonCorners"))].filter(Boolean);
+  }
+  else if(sport === "basketball" || sport === "football"){
+    const labels = Array.from({length:n}, (_, i) => i < 4 ? "Q" + (i + 1) : (i === 4 ? "OT" : (i - 3) + "OT"));
+    if(n) m.line = {labels, away:cells(la, ""), home:cells(lh, "")};
+    m.standTitle = "Leaders";
+    if(sport === "basketball"){
+      [away, home].forEach(x => {
+        const side = x === away ? "away" : "home";
+        const bits = [["points","pts"],["rebounds","reb"],["assists","ast"]].map(([k, u]) => { const l = leaderOf(x, k); return l ? l.who+" "+l.value+" "+u : null; }).filter(Boolean);
+        if(bits.length) m.stand.push({side, abbr:abbrOf(side), text:bits.join(" \u00b7 ")});
+      });
+      m.stats = [statRow("Field goals", pct("fieldGoalPct")),
+        statRow("3-pointers", x => stat(x, "threePointFieldGoalsMade-threePointFieldGoalsAttempted")),
+        statRow("Turnovers", x => stat(x, "totalTurnovers"))].filter(Boolean);
+    } else {
+      m.eventsTitle = "Scoring";
+      (json.scoringPlays || []).forEach(sp => {
+        const q = (sp.period || {}).number;
+        const side = sideOf((sp.team || {}).id);
+        m.events.push({when:[q ? (q > 4 ? "OT" : "Q" + q) : "", (sp.clock || {}).displayValue].filter(Boolean).join(" "), side, abbr:abbrOf(side),
+          text:String(sp.text || "").trim(), tag:((sp.scoringType || {}).abbreviation) || ((sp.type || {}).abbreviation) || ""});
+      });
+      [away, home].forEach(x => {
+        const side = x === away ? "away" : "home";
+        const yds = l => { const mm = l && /(\d+)\s*YDS/i.exec(l.value); return mm ? l.who+" "+mm[1] : null; };
+        const bits = [["passingYards","pass"],["rushingYards","rush"],["receivingYards","rec"]].map(([k, u]) => { const y = yds(leaderOf(x, k)); return y ? y+" "+u : null; }).filter(Boolean);
+        if(bits.length) m.stand.push({side, abbr:abbrOf(side), text:bits.join(" \u00b7 ")});
+      });
+      m.stats = [statRow("Total yards", x => stat(x, "totalYards")),
+        statRow("Turnovers", x => stat(x, "turnovers")),
+        statRow("Possession", x => stat(x, "possessionTime"))].filter(Boolean);
+    }
+  }
+  else if(sport === "baseball"){
+    const inn = Math.max(9, n);
+    const pad = arr => Array.from({length:inn}, (_, i) => arr[i] != null ? arr[i] : (m.final ? "x" : ""));
+    if(n) m.line = {labels:Array.from({length:inn}, (_, i) => String(i + 1)), away:pad(la), home:pad(lh),
+      extra:{labels:["R","H","E"], away:[away.score, away.hits, away.errors].map(v => v == null ? "" : String(v)),
+                                   home:[home.score, home.hits, home.errors].map(v => v == null ? "" : String(v))}};
+    m.eventsTitle = "Scoring";
+    (json.plays || []).filter(p => p.scoringPlay).forEach(p => {
+      const per = p.period || {};
+      const side = sideOf((p.team || {}).id);
+      m.events.push({when:(per.type === "Top" ? "Top " : per.type === "Bottom" ? "Bot " : "") + (per.number ? ordinalWord(per.number) : ""),
+        side, abbr:abbrOf(side), text:String(p.text || ""), tag:/homered/i.test(p.text || "") ? "HR" : ""});
+    });
+    m.standTitle = "Pitchers";
+    const fa = (c.status || {}).featuredAthletes || [];
+    const pitcher = (name, letter, withRecord) => { const f = fa.find(x => x.name === name); return f && f.athlete ? letter+" "+lastName(f.athlete.displayName)+(withRecord && f.athlete.record ? " ("+f.athlete.record+")" : "") : null; };
+    const line = [pitcher("winningPitcher","W",true), pitcher("losingPitcher","L",true), pitcher("savingPitcher","S",false)].filter(Boolean);
+    if(line.length) m.stand.push({side:null, abbr:"", text:line.join(" \u00b7 ")});
+  }
+  return m;
+}
+/* Rugby comes from World Rugby's match summary (who scored, when, and
+   the cards) and its stats, the same service the fixtures come from and
+   already named on the privacy page. Its teams[0] is the home side. Every
+   point is accounted for: a conversion is written beside the try it
+   followed, and the half scores are summed from the scoring itself; if
+   they do not add up to the final score the table is left out rather than
+   shown wrong. */
+const RUGBY_POINTS = {Try:5, Con:2, Pen:3, dropGoals:3};
+function parseRugby(summary, stats){
+  const mt = summary && summary.match, tm = summary && summary.teams;
+  if(!mt || !Array.isArray(tm) || tm.length < 2 || !Array.isArray(mt.teams) || mt.teams.length < 2) return null;
+  const sideAt = i => i === 0 ? "home" : "away";
+  const abbrAt = i => (mt.teams[i] && (mt.teams[i].abbreviation || mt.teams[i].name)) || "";
+  const m = {sport:"rugby", final:mt.status === "C", awayAbbr:abbrAt(1), homeAbbr:abbrAt(0),
+             line:null, notes:[], eventsTitle:"Scoring", events:[], standTitle:"Kickers", stand:[], stats:[], pre:null};
+  const halves = [[0, 0, 0], [0, 0, 0]];     // per team: 1st, 2nd, extra time
+  let usedExtra = false;
+  const nameOf = (i, id) => {
+    const p = (((tm[i] || {}).teamList || {}).list || []).find(x => x.player && String(x.player.id) === String(id));
+    return p ? {full:p.player.name.display, last:(p.player.name.last && p.player.name.last.known) || lastName(p.player.name.display)} : {full:"", last:""};
+  };
+  const minute = e => { const s = e.time && e.time.secs; return Number.isFinite(s) ? (Math.floor(s / 60) + 1) + "'" : ((e.time && e.time.label) || ""); };
+  const kicks = [{}, {}];
+  [0, 1].forEach(i => {
+    const sc = (tm[i] || {}).scoring || {}, dc = (tm[i] || {}).disciplinary || {};
+    const side = sideAt(i), ab = abbrAt(i);
+    Object.keys(RUGBY_POINTS).forEach(k => (sc[k] || []).forEach(e => {
+      const pts = Number((String(e.type || "").match(/\d+$/) || [])[0]) || RUGBY_POINTS[k];
+      const half = e.phase === "L1" ? 0 : e.phase === "L2" ? 1 : 2;
+      if(half === 2) usedExtra = true;
+      halves[i][half] += pts;
+      if(k !== "Try"){
+        const who = nameOf(i, e.playerId).last;
+        if(who){ const t = kicks[i][who] = kicks[i][who] || {Con:0, Pen:0, dropGoals:0}; t[k]++; }
+      }
+    }));
+    const cons = (sc.Con || []).map(e => Object.assign({used:false}, e));
+    (sc.Try || []).forEach(e => {
+      const c = cons.find(c => !c.used && c.time && e.time && c.time.secs >= e.time.secs && c.time.secs - e.time.secs <= 240);
+      if(c) c.used = true;
+      m.events.push({secs:(e.time || {}).secs || 0, when:minute(e), side, abbr:ab,
+        text:(nameOf(i, e.playerId).full || "Try") + (c && nameOf(i, c.playerId).last ? " (con " + nameOf(i, c.playerId).last + ")" : ""), tag:"try"});
+    });
+    (sc.Pen || []).forEach(e => m.events.push({secs:(e.time || {}).secs || 0, when:minute(e), side, abbr:ab, text:nameOf(i, e.playerId).full || "Penalty", tag:"pen"}));
+    (sc.dropGoals || []).forEach(e => m.events.push({secs:(e.time || {}).secs || 0, when:minute(e), side, abbr:ab, text:nameOf(i, e.playerId).full || "Drop goal", tag:"drop goal"}));
+    (dc.YC || []).forEach(e => m.events.push({secs:(e.time || {}).secs || 0, when:minute(e), side, abbr:ab, text:nameOf(i, e.playerId).full, tag:"yellow card"}));
+    (dc.RC || []).forEach(e => m.events.push({secs:(e.time || {}).secs || 0, when:minute(e), side, abbr:ab, text:nameOf(i, e.playerId).full, tag:"red card"}));
+  });
+  m.events.sort((a, b) => a.secs - b.secs);
+  m.events.forEach(e => { delete e.secs; });
+  const scores = Array.isArray(mt.scores) ? mt.scores.map(Number) : [];
+  const total = i => halves[i][0] + halves[i][1] + halves[i][2];
+  if(scores.length === 2 && total(0) === scores[0] && total(1) === scores[1]){
+    const cols = usedExtra ? 3 : 2;
+    m.line = {labels:["1st", "2nd", "ET"].slice(0, cols), away:halves[1].slice(0, cols).map(String), home:halves[0].slice(0, cols).map(String)};
+  }
+  // one line per side, like the leaders in the other sports
+  [1, 0].forEach(i => {
+    const line = Object.keys(kicks[i]).map(who => {
+      const t = kicks[i][who];
+      const bits = [[t.Con, "con"], [t.Pen, "pen"], [t.dropGoals, "drop goal"]].filter(([n]) => n).map(([n, u]) => n + " " + u);
+      return bits.length ? who + " " + bits.join(", ") : "";
+    }).filter(Boolean).join(" \u00b7 ");
+    if(line) m.stand.push({side:sideAt(i), abbr:abbrAt(i), text:line});
+  });
+  const ts = ((stats || {}).teamStats || []).map(t => (t && t.stats) || {});
+  if(ts.length === 2){
+    const pc = v => Number.isFinite(v) ? Math.round(v * 100) + "%" : null;
+    const row = (label, f) => { const a = f(ts[1]), h = f(ts[0]); return a != null && h != null ? {label, away:String(a), home:String(h)} : null; };
+    m.stats = [row("Possession", t => pc(t.Possession)), row("Territory", t => pc(t.Territory)),
+               row("Tackles", t => Number.isFinite(t.Tackles) ? t.Tackles : null)].filter(Boolean);
+  }
+  return m;
+}
+function preHtml(pre){
+  if(!pre) return "";
+  let h = '<div class="sd-details"><h3 class="sd-h">Before the game</h3>';
+  h += '<ul class="sd-stand">' + pre.form.map(f => '<li><span class="sd-abbr">'+esc(f.abbr)+'</span><span class="sd-form" aria-label="Last five, oldest first: '+esc(f.results.join(" "))+'">'
+      + f.results.map(r => '<b class="'+(r === "W" ? "w" : r === "L" ? "l" : "d")+'">'+esc(r)+'</b>').join("") + '</span></li>').join("")
+    + (pre.series ? '<li><span class="sd-abbr">Series</span><span>'+esc(pre.series)+'</span></li>' : '') + '</ul>';
+  return h + '</div>';
+}
+function detailsHtml(m){
+  if(!m) return "";
+  let h = '<div class="sd-details">';
+  if(m.line){
+    const ex = m.line.extra;
+    const row = (side, ab) => '<tr><th scope="row">'+esc(ab)+'</th>'+m.line[side].map(v => '<td>'+esc(v)+'</td>').join("")
+      + (ex ? ex[side].map((v, i) => '<td class="'+(i ? "" : "sd-r ")+'sd-x">'+esc(v)+'</td>').join("") : "") + '</tr>';
+    h += '<div class="sd-line-wrap"><table class="sd-line"><thead><tr><th></th>'+m.line.labels.map(l => '<th scope="col">'+esc(l)+'</th>').join("")
+      + (ex ? ex.labels.map((l, i) => '<th scope="col" class="'+(i ? "" : "sd-r ")+'sd-x">'+esc(l)+'</th>').join("") : "")
+      + '</tr></thead><tbody>'+row("away", m.awayAbbr)+row("home", m.homeAbbr)+'</tbody></table></div>';
+  }
+  if(m.notes.length) h += '<p class="sd-notes">'+m.notes.map(esc).join(" &middot; ")+'</p>';
+  if(m.events.length){
+    const shown = sheetShowAll ? m.events : m.events.slice(0, DETAIL_ROWS);
+    h += '<h3 class="sd-h">'+esc(m.eventsTitle)+'</h3><ol class="sd-events">'
+      + shown.map(e => '<li class="'+(e.side || "")+'"><span class="sd-when">'+esc(e.when)+'</span><span class="sd-abbr">'+esc(e.abbr)+'</span>'
+        + '<span class="sd-what">'+esc(e.text)+(e.tag ? ' <span class="sd-tag'+(e.tag === "red card" ? " red" : "")+'">'+esc(e.tag)+'</span>' : '')+'</span></li>').join("")
+      + '</ol>';
+    if(m.events.length > shown.length)
+      h += '<button type="button" class="sd-more" data-sheet-all>Show all '+m.events.length+'</button>';
+  } else if(m.eventsTitle){
+    h += '<h3 class="sd-h">'+esc(m.eventsTitle)+'</h3><p class="sd-none">None yet.</p>';
+  }
+  if(m.stand.length)
+    h += '<h3 class="sd-h">'+esc(m.standTitle)+'</h3><ul class="sd-stand">'
+      + m.stand.map(s => '<li>'+(s.abbr ? '<span class="sd-abbr">'+esc(s.abbr)+'</span>' : '')+'<span>'+esc(s.text)+'</span></li>').join("") + '</ul>';
+  if(m.stats.length)
+    h += '<h3 class="sd-h">Team stats</h3><table class="sd-stats"><thead><tr><th scope="col">'+esc(m.awayAbbr)+'</th><th></th><th scope="col">'+esc(m.homeAbbr)+'</th></tr></thead><tbody>'
+      + m.stats.map(r => '<tr><td>'+esc(r.away)+'</td><th scope="row">'+esc(r.label)+'</th><td>'+esc(r.home)+'</td></tr>').join("") + '</tbody></table>';
+  return h + '</div>';
+}
+/* What the window shows under the score. Nothing before a game, nothing
+   with scores off until revealed, and nothing for a game ESPN has no
+   summary for (rugby, tennis, cycling). */
+function detailsBlock(g, now){
+  if(!detailsSource(g)) return "";
+  const st = stateOf(g, now).status;
+  const d = DETAILS.get(g.id);
+  /* Before kickoff, the series and recent form; they are results too, so
+     only with scores on. */
+  if(st === "scheduled") return showScores && d && d.model && d.model.pre ? preHtml(d.model.pre) : "";
+  if(st !== "live" && st !== "final") return "";
+  if(!(showScores || revealed.has(g.id))) return "";
+  if(d && d.model) return detailsHtml(d.model);
+  if(d && d.failed) return '<p class="sd-loading">Game details aren&rsquo;t available right now.</p>';
+  return '<p class="sd-loading">Loading game details&hellip;</p>';
+}
+function ensureDetails(g, now){
+  const src = detailsSource(g);
+  if(!src) return;
+  const st = stateOf(g, now).status;
+  const d = DETAILS.get(g.id) || {};
+  if(d.busy) return;
+  if(st === "scheduled"){
+    // before kickoff: once, for the series and form, and only with scores on
+    if(!showScores || src.sport === "rugby" || d.model || d.failed) return;
+  } else {
+    if((st !== "live" && st !== "final") || !(showScores || revealed.has(g.id))) return;
+    if((d.model && d.model.final) || (d.at && now - d.at < DETAIL_TTL && !(d.model && d.model.pre && !d.model.events.length && !d.model.line))) return;
+  }
+  DETAILS.set(g.id, Object.assign({}, d, {busy:true}));
+  Promise.all(src.urls.map((u, i) => i ? jget(u, 12000).catch(() => null) : jget(u, 12000)))
+    .then(([a, b]) => { const model = src.sport === "rugby" ? parseRugby(a, b) : parseDetails(src.sport, a); DETAILS.set(g.id, model ? {model, at:Date.now()} : Object.assign({}, d, {failed:!d.model, at:Date.now()})); })
+    .catch(() => DETAILS.set(g.id, Object.assign({}, d, {failed:!d.model, at:Date.now()})))
+    .then(() => { if(sheetGame === String(g.id)) paintSheet(); });
 }
 
 function daySection(key, games, now, todayKey){
@@ -5150,7 +6308,7 @@ function raceShort(card){
    followed, whatever Auto currently thinks of it — which is the point,
    because a hidden race has no card left to act on and a race Auto is
    declining still needs a way to be pinned. */
-function racePrefsHtml(now){
+function racePrefsHtml(now, open){
   /* Only races in competitions this viewer actually follows. Offering
      all eight NFL divisions to someone following baseball and Liverpool
      is a settings screen, which is the thing this is trying not to be. */
@@ -5162,7 +6320,7 @@ function racePrefsHtml(now){
     + esc(racePrefBtnId(c.id, pref, "opt")) + '" data-race-pref="' + esc(c.id)
     + '" data-pref="' + pref + '" aria-pressed="' + (racePrefOf(c.id) === pref) + '">'
     + label + '</button>';
-  return '<details class="race-prefs"><summary>Customize</summary><div class="race-prefs-in">'
+  return '<details class="race-prefs"' + (open ? " open" : "") + '><summary>Customize</summary><div class="race-prefs-in">'
     + '<p class="race-prefs-note">Auto shows a race when a club you follow is near the line, or '
     + 'when a season is far enough along that the race matters on its own. Follow one to keep it '
     + 'here; when games-behind data is available, teams within 3.5 games of its line also join '
@@ -5182,7 +6340,14 @@ function renderRaces(now, compact){
      and a table that moved overnight tells them anyway. */
   if(!showScores) return "";
   const cards = raceCards(now, selected);
-  if(!cards.length) return "";
+  if(!cards.length){
+    /* Everything left is hidden: keep the way back in reach. */
+    const hidden = compact ? racesHidden(now).length : 0;
+    if(!hidden) return "";
+    return '<div class="races-in"><p class="race-prefs-note">No race to show. You have hidden '
+      + (hidden === 1 ? "one race; set it" : hidden + " races; set one") + ' back to Auto or Follow '
+      + 'below to see it again.</p>' + racePrefsHtml(now, true) + '</div>';
+  }
   /* Shut, this is one row, and the row has to earn it. The count says
      how much is in there and the second line says the thing you would
      have opened it to find out. */
@@ -5279,7 +6444,20 @@ function noteBlock(){
     + 'Your teams, services and score setting are stored '+statePlace+' only &mdash; anyone else opening the same link sets up their own. '
     + (n? '<b>'+n+'</b> game'+(n===1?"":"s")+' saved '+statePlace+'.'
         : 'Save a game to mark it here &mdash; a bookmark '+statePlace+', not a notification.')
+    + '<span class="note-legal">Not affiliated with or endorsed by any league, team or broadcaster; their names are used only to identify them. '
+    + '<a href="'+esc(sitePage("privacy.html"))+'">Privacy</a> &middot; <a href="'+esc(sitePage("support.html"))+'">Support</a></span>'
     + '</div>';
+}
+
+/* A page of the public website: the privacy policy, the support page.
+   On iOS the app runs from its own bundle, so these are absolute links to
+   the website, which the native bridge opens in the system browser. On
+   the web they sit beside the page itself, which also covers GitHub
+   Pages serving the site from a subfolder. */
+function sitePage(path){
+  const native = typeof window!=="undefined" && window.GDNNative && window.GDNNative.isNative;
+  try{ return new URL(path, native ? window.GDNNative.webUrl : location.href).href; }
+  catch(e){ return path; }
 }
 function emptyState(){
   if(!selected.size && !raceIncluded.size && !tennisTours.size && !rugbyOn())
@@ -5311,10 +6489,20 @@ function homeResultsState(now){
   return {past, text:past.length ? past.length+" game"+(past.length===1?"":"s")
       +(showScores&&scored ? " \u00b7 "+scored+" final"+(scored===1?"":"s") : "") : "Nothing confirmed"};
 }
+/* Races the viewer has hidden among the competitions they follow. Hiding
+   the last visible race used to take the whole tool away, and with it
+   Customize, the only place a hidden race can be brought back. */
+function racesHidden(now){
+  return raceCandidates(now, selected)
+    .filter(c => raceFollowsComp(c.comp, selected) && racePrefOf(c.id) === RACE_HIDE);
+}
 function homeRaceState(now){
   if((!selected.size && !followedRaces.length) || !showScores) return null;
   const cards=raceCards(now,selected);
-  if(!cards.length) return null;
+  if(!cards.length){
+    const hidden = racesHidden(now).length;
+    return hidden ? {cards, text:hidden + (hidden === 1 ? " race hidden" : " races hidden")} : null;
+  }
   return {cards, text:raceShort(cards[0])+(cards.length>1 ? " \u00b7 +"+(cards.length-1) : "")};
 }
 function toggleHomeTool(kind){
@@ -5691,6 +6879,7 @@ function clearAllPickedTeams(){
 }
 function renderDrawer(){
   if(typeof syncRaceTeams === "function") syncRaceTeams(Date.now());
+  if(typeof renderRemind === "function") renderRemind();
   const q=search.trim().toLowerCase();
   const groupRoot = document.getElementById("teamGroups");
   if(typeof pickerOpenSections !== "undefined" && groupRoot && groupRoot.querySelectorAll){
@@ -5911,6 +7100,7 @@ function render(){
        opens history every morning should not have to open it again. */
     LS.set(RESULTS_OPEN_KEY, rs.open);
   });
+  if(sheetGame) paintSheet();
   stg.querySelector("svg").innerHTML = showScores
     ? '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'
     : '<path d="M3 3l18 18"/><path d="M10.6 5.2A9.9 9.9 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4"/><path d="M6.3 6.4A16.7 16.7 0 0 0 2 12s3.5 7 10 7a9.8 9.8 0 0 0 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';
@@ -5966,8 +7156,20 @@ function toggleRaceFollow(id){
 }
 appMenuToggle.addEventListener("click",()=>setAppMenu(appMenu.hidden));
 document.addEventListener("click",e=>{ if(!appMenu.hidden && !e.target.closest(".brand")) setAppMenu(false); });
+/* A logo that will not load (no connection, or a team whose file ESPN
+   has moved) is blanked rather than left as a broken-image box, keeping
+   its space so the two names stay level, and is not asked for again
+   until the page is reopened. Error events do not bubble, so this
+   listens on the way down. */
+document.addEventListener("error", e => {
+  const el = e.target;
+  if(!el || el.tagName !== "IMG" || !el.classList.contains("g-logo")) return;
+  BAD_LOGOS.add(el.getAttribute("data-logo"));
+  el.style.visibility = "hidden";
+}, true);
 document.addEventListener("keydown",e=>{
   if(e.key!=="Escape") return;
+  if(sheetGame){ closeGame(); return; }
   if(!appMenu.hidden){ setAppMenu(false); appMenuToggle.focus(); return; }
   if(DRAWERS.some(d=>!d.panel.hasAttribute("hidden"))){ showDrawer(null); appMenuToggle.focus(); }
 });
@@ -5986,6 +7188,8 @@ document.getElementById("teamsToggle").addEventListener("click",function(){
   toggleDrawer(drawer);
 });
 document.getElementById("servicesToggle").addEventListener("click",()=>toggleDrawer(svcDrawer));
+document.getElementById("remindToggle").addEventListener("click",()=>{ setRemind(!remindOn); });
+document.getElementById("remindWhen").addEventListener("change",e=>{ setRemindWhen(e.target.value); });
 function jumpToGame(id){
   /* The rail is intentionally independent of the competition filter.
      If its destination is hidden, reveal that competition so the jump
@@ -6099,6 +7303,15 @@ document.getElementById("teamGroups").addEventListener("click",function(e){
     try{ navigator.clipboard.writeText(box.value); }catch(err){ try{ document.execCommand("copy"); }catch(e2){} }
     const btn=e.target.closest("#copyLink"); btn.textContent="Copied"; setTimeout(()=>{btn.textContent="Copy";},1400);
   }
+});
+/* A tap on a matchup row, anywhere but its own buttons and links, opens
+   the game's window; the row's hidden Details button does the same. */
+document.getElementById("main").addEventListener("click",function(e){
+  const op = e.target.closest("[data-open]");
+  if(op){ openGame(op.getAttribute("data-open"), op); return; }
+  if(e.target.closest("button, a, summary, input, select, label")) return;
+  const row = e.target.closest(".game[data-game-id]");
+  if(row) openGame(row.getAttribute("data-game-id"), row.querySelector("[data-open]") || row);
 });
 document.getElementById("main").addEventListener("click",function(e){
   const home=e.target.closest("[data-home-tool]");
@@ -6247,6 +7460,9 @@ async function runRefresh(scope){
     dataAge = staticAt || null;
     dataStale = !fresh;
     rememberResults(); render();
+    /* A schedule has loaded, so the reminders can be made to match it:
+       moved kickoffs and new fixtures arrive here. */
+    if(typeof syncAlerts === "function"){ remindReady = true; syncAlerts(true); }
   }
   /* The scores pass tops up whatever is on the board, however it got
      there; only a full pass decides between the file and the direct
@@ -6366,6 +7582,10 @@ document.addEventListener("visibilitychange", ()=>{
   if(document.hidden) return;
   if(liveMode !== false) refreshLive();
   if(tennisPollDue(Date.now())) refreshTennis(true);
+  /* Reminders too, from what is already loaded. The refresh above runs
+     them again if the schedule changed, but it may fail, and time has
+     passed either way. */
+  if(typeof syncAlerts === "function") syncAlerts(true);
 });
 setInterval(()=>{ if(liveMode!==false) refreshLive(); }, 15*60000);
 setInterval(()=>{

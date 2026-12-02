@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { TEAM_LOGOS, logoPath } from "../../scripts/lib/logos.mjs";
 
 /* scripts/fetch-data.mjs is a program, not a module: it imports its
    helpers and then runs top to bottom talking to ESPN, so importing it
@@ -27,6 +28,9 @@ const MANIFEST = readFileSync(new URL("../../data/teams.json", import.meta.url),
    scope. A test that reaches a function which calls planRanges() passes
    the real planRanges in; one that only parses events passes nothing. */
 export function loadFromBuild(names, inject = {}){
+  /* Every parsed event passes its teams' logos through lib/logos.mjs, so
+     the real one is always in scope; a test can still supply its own. */
+  inject = Object.assign({TEAM_LOGOS, logoPath}, inject);
   const from = SRC.indexOf(OPEN), to = SRC.indexOf(CLOSE);
   if(from < 0 || to <= from){
     throw new Error("could not find the declaration block in scripts/fetch-data.mjs — " +

@@ -2,7 +2,7 @@
   "name": "game-day-north",
   "version": "1.0.0",
   "private": true,
-  "description": "Game Day North web app and bundled Capacitor iOS shell",
+  "description": "Is It On? web app and bundled Capacitor iOS shell",
   "scripts": {
     "build": "node build.js && node scripts/build-web.mjs",
     "build:ios": "node build.js && node scripts/build-ios.mjs",
@@ -17,7 +17,8 @@
     "@capacitor/browser": "8.0.4",
     "@capacitor/core": "8.5.1",
     "@capacitor/filesystem": "8.1.3",
-    "@capacitor/ios": "8.5.1"
+    "@capacitor/ios": "8.5.1",
+    "@capacitor/local-notifications": "8.3.1"
   },
   "devDependencies": {
     "@capacitor/cli": "8.5.1",
