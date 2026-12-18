@@ -1,0 +1,43 @@
+name: Refresh pacer
+
+# Starts "Refresh fixtures" on time. GitHub's scheduler landed that
+# workflow's three-hourly cron about twice a day in December 2026 (gaps
+# of 11 hours on average, 26 at worst), while a workflow_dispatch starts
+# within about a minute. So this is one job that stays awake for five and
+# a half hours, dispatches the refresh when scripts/lib/pace.mjs says it
+# is due (full every 3 hours; "today" every 30 minutes, noon to 1 a.m.
+# Eastern), and then dispatches its own successor.
+#
+# No secret and no outside service: GITHUB_TOKEN may start
+# workflow_dispatch runs (the one kind of run it is allowed to start), and
+# Actions minutes are free on a public repository. If the relay ever
+# drops — a failed hand-over, an Actions outage — the cron below starts
+# it again whenever GitHub gets round to it; the concurrency group keeps
+# it to one pacer at a time.
+on:
+  schedule:
+    - cron: "50 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: refresh-pacer
+  cancel-in-progress: false
+
+jobs:
+  pace:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Keep the refresh on time
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/pace-refresh.mjs
