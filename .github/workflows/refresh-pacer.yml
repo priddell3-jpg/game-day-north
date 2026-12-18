@@ -6,7 +6,11 @@ name: Refresh pacer
 # within about a minute. So this is one job that stays awake for five and
 # a half hours, dispatches the refresh when scripts/lib/pace.mjs says it
 # is due (full every 3 hours; "today" every 30 minutes, noon to 1 a.m.
-# Eastern), and then dispatches its own successor.
+# Eastern), and then dispatches its own successor. Because it runs on
+# time, it also runs the feed watch every 15 minutes (scripts/feed-watch.mjs:
+# an issue labelled feed-down, assigned to the owner, when refreshes keep
+# failing or the data stops looking right) and starts the freshness
+# sentinel every hour.
 #
 # No secret and no outside service: GITHUB_TOKEN may start
 # workflow_dispatch runs (the one kind of run it is allowed to start), and
@@ -18,10 +22,19 @@ on:
   schedule:
     - cron: "50 */2 * * *"
   workflow_dispatch:
+    inputs:
+      drill:
+        description: >-
+          Open the feed watch's alert on purpose, to prove it reaches you.
+          The issue says in its first line that it is a drill, and the next
+          check (15 minutes later) closes it.
+        type: boolean
+        default: false
 
 permissions:
   actions: write
   contents: read
+  issues: write
 
 concurrency:
   group: refresh-pacer
@@ -40,4 +53,6 @@ jobs:
       - name: Keep the refresh on time
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Empty on scheduled and relayed runs, which is not "true".
+          FEED_WATCH_DRILL: ${{ inputs.drill }}
         run: node scripts/pace-refresh.mjs

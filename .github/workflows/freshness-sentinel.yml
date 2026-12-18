@@ -217,8 +217,10 @@ jobs:
             gh issue edit "$number" --title "$(cat title.txt)" --body-file body.md
             echo "Updated #$number"
           else
+            # Assigned to the owner so GitHub notifies them; an unassigned
+            # issue opened by a bot can sit unseen (#60 stayed open nine days).
             url=$(gh issue create --title "$(cat title.txt)" \
-                    --label "$LABEL" --body-file body.md)
+                    --label "$LABEL" --assignee "${GITHUB_REPOSITORY_OWNER}" --body-file body.md)
             number="${url##*/}"
             echo "Opened #$number"
             # Pinning is best-effort. A repository allows three pinned

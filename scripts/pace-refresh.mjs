@@ -1,26 +1,26 @@
 /* The refresh pacer's loop. Runs inside .github/workflows/refresh-pacer.yml
    for a bit under GitHub's six-hour job limit, starting "Refresh fixtures"
    whenever scripts/lib/pace.mjs says one is due, then starts the next
-   pacer run so there is always one awake. Needs GITHUB_TOKEN with
-   actions: write and GITHUB_REPOSITORY. */
+   pacer run so there is always one awake. Because it is the one thing
+   here that runs on time, it also runs the feed watch every 15 minutes
+   (scripts/feed-watch.mjs) and starts the freshness sentinel every hour.
+   Needs GITHUB_TOKEN with actions: write and issues: write, and
+   GITHUB_REPOSITORY. */
 import { nextRefresh, runMode } from "./lib/pace.mjs";
+import { makeGh } from "./lib/gh-api.mjs";
+import { feedWatch } from "./feed-watch.mjs";
 
 const REPO = process.env.GITHUB_REPOSITORY;
-const TOKEN = process.env.GITHUB_TOKEN;
+const OWNER = process.env.GITHUB_REPOSITORY_OWNER || REPO.split("/")[0];
 const REF = process.env.PACER_REF || "main";
 const LIFETIME_MS = Number(process.env.PACER_LIFETIME_MIN || 330) * 60 * 1000;
 const TICK_MS = 5 * 60 * 1000;
+const WATCH_EVERY_TICKS = 3;     // feed watch every 15 minutes
+const SENTINEL_EVERY_TICKS = 12; // freshness sentinel every hour
 const started = Date.now();
+let drill = process.env.FEED_WATCH_DRILL === "true";
 
-async function gh(path, init = {}) {
-  const res = await fetch("https://api.github.com/repos/" + REPO + path, {
-    ...init,
-    headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + TOKEN,
-      "X-GitHub-Api-Version": "2022-11-28", ...(init.headers || {}) }
-  });
-  if (!res.ok) throw new Error((init.method || "GET") + " " + path + " → " + res.status + " " + await res.text());
-  return res.status === 204 ? null : res.json().catch(() => null);
-}
+const gh = makeGh(REPO, process.env.GITHUB_TOKEN);
 
 const dispatch = (workflow, inputs) => gh("/actions/workflows/" + workflow + "/dispatches", {
   method: "POST", body: JSON.stringify({ ref: REF, ...(inputs ? { inputs } : {}) })
@@ -44,7 +44,7 @@ async function history() {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-while (Date.now() - started < LIFETIME_MS) {
+for (let tick = 0; Date.now() - started < LIFETIME_MS; tick++) {
   try {
     const { lastFull, lastAny } = await history();
     const mode = nextRefresh({ now: Date.now(), lastFull, lastAny });
@@ -55,6 +55,17 @@ while (Date.now() - started < LIFETIME_MS) {
   } catch (e) {
     /* One failed API call is not worth ending the relay over. */
     console.log(new Date().toISOString(), "tick failed:", e.message);
+  }
+  if (tick % WATCH_EVERY_TICKS === 0) {
+    try {
+      await feedWatch({ gh, owner: OWNER, repoUrl: "https://github.com/" + REPO, drill,
+        log: m => console.log(new Date().toISOString(), m) });
+      drill = false; // a drill opens the alert once; the next check closes it
+    } catch (e) { console.log(new Date().toISOString(), "feed watch failed:", e.message); }
+  }
+  if (tick % SENTINEL_EVERY_TICKS === 0) {
+    try { await dispatch("freshness-sentinel.yml"); }
+    catch (e) { console.log(new Date().toISOString(), "could not start the sentinel:", e.message); }
   }
   await sleep(TICK_MS);
 }
