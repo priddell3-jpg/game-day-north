@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Which of your teams are playing, and which Canadian service each game is on.">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-l0y+x3HfeVJ86iKW7oNxt152MKWVgOCb4KxCy/qIBus='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data: https://a.espncdn.com; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9Z7nOIgeHmIaVRzUvDhXQc+FK8rrKcjF//P50bKlYvY='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data: https://a.espncdn.com; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
 <meta property="og:title" content="Is It On?">
 <meta property="og:description" content="Multi-team game tracker for Canada — fixtures, where to watch, and scores you can hide.">
 </head>
@@ -11724,7 +11724,10 @@ document.addEventListener("visibilitychange", ()=>{
      passed either way. */
   if(typeof syncAlerts === "function") syncAlerts(true);
 });
-setInterval(()=>{ if(liveMode!==false) refreshLive(); }, 15*60000);
+/* Every quarter hour, including after a failed pass: a server-side outage
+   that ends while the device stays online fires no "online" event, so
+   without this a tab left in view stayed on "Can't reach the schedule". */
+setInterval(()=>{ refreshLive(); }, 15*60000);
 /* The connection coming back is the moment to try again, whatever the
    last pass found; without this a page that started offline stayed on
    "Can't reach the schedule" until it was reloaded by hand. */

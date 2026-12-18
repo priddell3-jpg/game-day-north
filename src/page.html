@@ -7601,7 +7601,10 @@ document.addEventListener("visibilitychange", ()=>{
      passed either way. */
   if(typeof syncAlerts === "function") syncAlerts(true);
 });
-setInterval(()=>{ if(liveMode!==false) refreshLive(); }, 15*60000);
+/* Every quarter hour, including after a failed pass: a server-side outage
+   that ends while the device stays online fires no "online" event, so
+   without this a tab left in view stayed on "Can't reach the schedule". */
+setInterval(()=>{ refreshLive(); }, 15*60000);
 /* The connection coming back is the moment to try again, whatever the
    last pass found; without this a page that started offline stayed on
    "Can't reach the schedule" until it was reloaded by hand. */
