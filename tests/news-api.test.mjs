@@ -84,3 +84,58 @@ test("an upstream failure says so, exposes no detail and is never cached", async
     }, answer);
   }
 });
+
+test("only the exact ?team=<id> spelling is served, so the edge cache cannot be sidestepped", async () => {
+  await withEspn(async calls => {
+    for(const q of ["?team=tor-nhl&", "?team=tor-nhl&&", "?&team=tor-nhl", "?team=tor%2Dnhl", "?%74eam=tor-nhl", "?team=tor-nh%6C", "?team=tor-nhl#x&"]){
+      const response = await ask(q);
+      if(q.includes("#")){ assert.equal(response.status, 200, q); continue; }  // a fragment never reaches a server
+      assert.equal(response.status, 400, q);
+      assert.equal(response.headers.get("cache-control"), "no-store", q);
+    }
+    assert.equal(calls.length, 1, "only the fragment case, which is the canonical URL, reached ESPN");
+  });
+});
+
+test("a 200 that is not a news payload is an error, not an empty list cached for half an hour", async () => {
+  for(const body of ['{"code":404,"message":"no"}', "null", '{"articles":"none"}']){
+    await withEspn(async () => {
+      const response = await ask("?team=mtl-nhl");
+      assert.equal(response.status, 502, body);
+      assert.equal(response.headers.get("cache-control"), "no-store", body);
+    }, () => new Response(body, {status: 200}));
+    await clearFailures();
+  }
+});
+
+test("while a team's feed is failing, a warm instance asks ESPN again only after a minute", async () => {
+  const realNow = Date.now;
+  let calls = 0, clock = CAPTURED, up = false;
+  const realFetch = globalThis.fetch;
+  Date.now = () => clock;
+  globalThis.fetch = async () => { calls++; return up
+    ? new Response(fixture("news-nhl-team-21.json"), {status: 200})
+    : new Response("busy", {status: 503}); };
+  try{
+    assert.equal((await ask("?team=ott")).status, 502);
+    assert.equal((await ask("?team=ott")).status, 502);
+    assert.equal((await ask("?team=ott")).status, 502);
+    assert.equal(calls, 1, "three page views, one upstream call");
+    // Another team is not held back by this one's failure.
+    up = true;
+    assert.equal((await ask("?team=tor-nhl")).status, 200);
+    assert.equal(calls, 2);
+    clock += 61 * 1000;
+    assert.equal((await ask("?team=ott")).status, 200);
+    assert.equal(calls, 3);
+  } finally { globalThis.fetch = realFetch; Date.now = realNow; }
+});
+
+/* The failure memory is per team and module-wide; move the clock past it
+   so one test's failure does not answer the next test's request. */
+async function clearFailures(){
+  const realNow = Date.now, realFetch = globalThis.fetch;
+  Date.now = () => CAPTURED + 10 * 60 * 1000;
+  globalThis.fetch = async () => new Response(fixture("news-nhl-team-21.json"), {status: 200});
+  try{ await ask("?team=mtl-nhl"); } finally { Date.now = realNow; globalThis.fetch = realFetch; }
+}
