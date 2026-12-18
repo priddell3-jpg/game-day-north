@@ -233,3 +233,11 @@ test("an owner who cannot be assigned still gets an issue, unassigned", async ()
   assert.equal(fake.issues.length, 1);
   assert.deepEqual(fake.issues[0].assignees, []);
 });
+
+test("postponed games, which the parser files as final with no score, are not missing scores", () => {
+  /* parseEvent's /FINAL|FULL_TIME|POST/ matches STATUS_POSTPONED. */
+  const postponed = [8, 9, 10].map(h => ({ ...game(h, "final", null), label: "Postponed" }));
+  assert.equal(judgeData(file([...postponed, game(11, "final")])).changed, false);
+  const blank = [8, 9, 10].map(h => ({ ...game(h, "final", null), label: "Final" }));
+  assert.equal(judgeData(file([...blank, game(11, "final")])).changed, true);
+});

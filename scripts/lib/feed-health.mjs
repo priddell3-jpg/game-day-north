@@ -65,7 +65,9 @@ export function judgeData(data) {
     return { changed: true, problems: ["data.json has no generated stamp or no fixtures."], stuck: [], noScore: [] };
   const recent = fixtures.filter(f => f.start < at - 6 * H && f.start > at - 48 * H);
   const stuck = recent.filter(f => f.status !== "final" && !SET_ASIDE.test(f.label || ""));
-  const noScore = recent.filter(f => f.status === "final" && !f.score);
+  /* The parser's /FINAL|FULL_TIME|POST/ also reads ESPN's STATUS_POSTPONED
+     as "final", with no score; the label sets those aside here too. */
+  const noScore = recent.filter(f => f.status === "final" && !f.score && !SET_ASIDE.test(f.label || ""));
   const problems = [];
   if (stuck.length >= STUCK_MIN && stuck.length >= recent.length * STUCK_SHARE)
     problems.push(stuck.length + " of " + recent.length + " games that started 6 to 48 hours ago are still not final.");
