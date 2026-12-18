@@ -144,13 +144,57 @@ final class DataStoreTests: XCTestCase {
         XCTAssertEqual(t.urls.count, 2)
     }
 
-    func testFailedCheckStillWaitsFifteenMinutes() async {
+    func testFailedCheckWithNothingToShowRetriesAfterThirtySeconds() async {
         let clock = Clock(generated)
         let t = FakeTransport([])
         let s = store(t, clock)
         await s.refreshIfDue()
         await s.refreshIfDue()
         XCTAssertEqual(t.urls.count, 1, "an offline phone does not retry in a loop")
+        clock.date = generated.addingTimeInterval(29)
+        await s.refreshIfDue()
+        XCTAssertEqual(t.urls.count, 1)
+        clock.date = generated.addingTimeInterval(30)
+        await s.refreshIfDue()
+        XCTAssertEqual(t.urls.count, 2, "a first launch that missed tries again soon")
+    }
+
+    func testFailedCheckWithACopyInHandStillWaitsFifteenMinutes() async throws {
+        let clock = Clock(generated)
+        let t = FakeTransport([(200, sample, "\"v1\"")])
+        let s = store(t, clock)
+        await s.refreshIfDue()
+        clock.date = generated.addingTimeInterval(15 * 60)
+        await s.refreshIfDue()          // fails: nothing queued
+        clock.date = generated.addingTimeInterval(16 * 60)
+        await s.refreshIfDue()
+        XCTAssertEqual(t.urls.count, 2, "one failed check, then the full wait")
+    }
+
+    func testAnOlderFileNeverReplacesANewerOne() async throws {
+        let old = Data(#"{"generated":"2020-01-01T00:00:00Z","fixtures":[{"comp":"NHL","start":1,"home":{"name":"A"},"away":{"name":"B"}}]}"#.utf8)
+        let t = FakeTransport([(200, sample, "\"v1\""), (200, old, "\"v0\"")])
+        let s = store(t, Clock(generated))
+        _ = try await s.refresh()
+        let second = try await s.refresh()
+        XCTAssertEqual(second, .unchanged)
+        XCTAssertEqual(try Data(contentsOf: folder.appendingPathComponent("data.json")), sample)
+        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("data.etag"), encoding: .utf8), "\"v1\"")
+        let count = await s.current?.fixtures.count
+        XCTAssertEqual(count, 2)
+    }
+
+    func testAGoodDownloadIsShownEvenWhenItCannotBeSaved() async throws {
+        // A plain file where the folder should be: every write fails.
+        try Data("x".utf8).write(to: folder)
+        let t = FakeTransport([(200, sample, "\"v1\"")])
+        let s = store(t, Clock(generated))
+        let result = try await s.refresh()
+        XCTAssertEqual(result, .updated)
+        let count = await s.current?.fixtures.count
+        XCTAssertEqual(count, 2)
+        let origin = await s.origin
+        XCTAssertEqual(origin, .network)
     }
 
     func testTagRuleMatchesTheWebViewBuild() {

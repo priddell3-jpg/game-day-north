@@ -75,13 +75,56 @@ final class ChannelTests: XCTestCase {
             throw XCTSkip("data.json not found beside the package")
         }
         let file = try DataStore.validate(Data(contentsOf: url))
-        let rules = try XCTUnwrap(file.rights).rules.count
         XCTAssertFalse(file.fixtures.isEmpty)
+        // The build publishes without the rights table, or without the
+        // indices, when a rights edit or the lookup fails ("never fatal",
+        // scripts/fetch-data.mjs). That is a state the app handles, so it
+        // must not fail this job on every later pull request.
+        guard let rights = file.rights else {
+            throw XCTSkip("this data.json carries no rights table")
+        }
+        let rules = rights.rules.count
         let indices = file.fixtures.map(\.rightsRule) + file.rugby.map(\.rightsRule)
             + (file.tennis?.matches.map(\.rightsRule) ?? [])
-        for index in indices {
-            let i = try XCTUnwrap(index, "every game carries rightsRule since 18 Dec 2026")
+        for case let i? in indices {
             XCTAssertTrue(i == -1 || (0..<rules).contains(i), "index \(i) outside \(rules) rules")
         }
+    }
+
+    func testOneBadRowOrBlockNeverCostsTheWholeFile() throws {
+        let json = #"""
+        {"generated":"2026-12-18T03:00:00Z",
+         "fixtures":[
+           {"comp":"NHL","start":1797562800000,"home":{"name":"A"},"away":{"name":"B"}},
+           {"comp":"NHL","start":"tonight","home":{"name":"A"},"away":{"name":"B"}},
+           null,
+           {"comp":"NBA","start":1797562800000,"home":{"name":"C"},"away":{"name":null}},
+           {"comp":"NBA","start":1797566400000,"home":{"name":"C"},"away":{"name":"D"}}],
+         "rugby":"none",
+         "tennis":{"matches":[{"id":"1","tour":"atp","start":1797562800000},{"id":2}]},
+         "rights":{"schema":"two"}}
+        """#
+        let file = try DataStore.validate(Data(json.utf8))
+        XCTAssertEqual(file.fixtures.map(\.comp), ["NHL", "NBA"])
+        XCTAssertEqual(file.rugby.count, 0)
+        XCTAssertEqual(file.tennis?.matches.map(\.id), ["1"])
+        XCTAssertNil(file.rights, "an unreadable rights table is absent, never half-read")
+    }
+
+    func testACarrierOfUnknownConfidenceIsNotNamed() throws {
+        let json = #"""
+        {"schema":1,"checked":"2026-12-18","services":{},"carrierService":{},"sources":{},
+         "rules":[{"comp":"X","carriers":[{"name":"A","kind":"tv","confidence":"probable"},
+                                          {"name":"B","kind":"tv","confidence":"expected"},
+                                          {"name":"C","kind":"tv","confidence":"confirmed"}],
+                   "confidence":"expected","note":"","src":"none"},
+                  {"comp":"Y","carriers":[{"name":"A","kind":"tv"}],"confidence":"unknown","note":"","src":"none"}]}
+        """#
+        let rights = try JSONDecoder().decode(Rights.self, from: Data(json.utf8))
+        let watch = try XCTUnwrap(rights.watch(rule: 0))
+        XCTAssertEqual(watch.channels.map(\.name), ["B", "C"])
+        XCTAssertEqual(watch.channels.map(\.isConfirmed), [false, true])
+        XCTAssertEqual(watch.channels.map(\.isLikely), [true, false])
+        XCTAssertEqual(try XCTUnwrap(rights.watch(rule: 1)).isUnknown, true)
     }
 }

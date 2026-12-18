@@ -23,10 +23,15 @@ public struct DataFile: Decodable, Equatable, Sendable {
                 debugDescription: "generated is not an ISO 8601 time: \(stamp)")
         }
         generated = date
-        fixtures = try c.decode([Fixture].self, forKey: .fixtures)
-        rugby = try c.decodeIfPresent([RugbyMatch].self, forKey: .rugby) ?? []
-        tennis = try c.decodeIfPresent(TennisBlock.self, forKey: .tennis)
-        rights = try c.decodeIfPresent(Rights.self, forKey: .rights)
+        // One odd row, or an optional block this build cannot read, must not
+        // cost the whole schedule: an installed app would then sit on an
+        // ever-older copy while the games themselves were fine. A row that
+        // does not decode is skipped; tennis and the rights table fall back
+        // to absent, which the screens already show as "not confirmed".
+        fixtures = try c.decode(LossyArray<Fixture>.self, forKey: .fixtures).elements
+        rugby = (try? c.decodeIfPresent(LossyArray<RugbyMatch>.self, forKey: .rugby))?.elements ?? []
+        tennis = try? c.decodeIfPresent(TennisBlock.self, forKey: .tennis)
+        rights = try? c.decodeIfPresent(Rights.self, forKey: .rights)
     }
 
     /// "2026-12-17T22:15:46.150Z", with or without the milliseconds.
@@ -36,6 +41,32 @@ public struct DataFile: Decodable, Equatable, Sendable {
         if let d = withFraction.date(from: s) { return d }
         return ISO8601DateFormatter().date(from: s)
     }
+}
+
+/// An array that keeps the rows it can read and drops the rest.
+///
+/// Never used for `rights.rules`: games point into that table by index,
+/// so dropping a row there would move every later rule onto the wrong
+/// games. A rights table with an unreadable rule is dropped whole instead.
+struct LossyArray<Element: Decodable>: Decodable {
+    let elements: [Element]
+
+    init(from decoder: Decoder) throws {
+        var c = try decoder.unkeyedContainer()
+        var out: [Element] = []
+        while !c.isAtEnd {
+            if (try? c.decodeNil()) == true { continue }   // a null row: stepped over
+            if let value = try? c.decode(Element.self) {
+                out.append(value)
+            } else if (try? c.decode(Skipped.self)) == nil {
+                break   // cannot step past this row; keep what was read
+            }
+        }
+        elements = out
+    }
+
+    /// Decodes from anything, so a failed row can be stepped over.
+    private struct Skipped: Decodable {}
 }
 
 /// Milliseconds since 1970, as every time in data.json is written.
@@ -128,6 +159,13 @@ public struct RugbyMatch: Decodable, Equatable, Sendable {
 
 public struct TennisBlock: Decodable, Equatable, Sendable {
     public let matches: [TennisMatch]
+
+    enum CodingKeys: String, CodingKey { case matches }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        matches = try c.decode(LossyArray<TennisMatch>.self, forKey: .matches).elements
+    }
 }
 
 public struct TennisMatch: Decodable, Equatable, Sendable {

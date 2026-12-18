@@ -64,6 +64,9 @@ public struct Watch: Equatable, Sendable {
         /// Shown as "Likely": named by the rights deal, not by a listing
         /// for this game.
         public var isLikely: Bool { confidence == .expected }
+        /// The only case a screen may draw with no qualifier. Ask this, not
+        /// `!isLikely`: anything that is not confirmed is not confirmed.
+        public var isConfirmed: Bool { confidence == .confirmed }
     }
 
     public let channels: [Channel]
@@ -90,11 +93,16 @@ extension Rights {
         }
         guard rules.indices.contains(index) else { return nil }
         let rule = rules[index]
+        // A carrier whose confidence is unknown (including any word this
+        // build does not know) is not named at all, as on the web page:
+        // "unknown stays unknown even when a row lists a name beside it".
+        // Left in, it would be neither confirmed nor "Likely" and a screen
+        // checking only `isLikely` would draw it as certain.
         let channels = rule.carriers.map {
             Watch.Channel(name: $0.name, kind: $0.kind,
                           confidence: $0.confidence ?? rule.confidence,
                           service: carrierService[$0.name])
-        }
+        }.filter { $0.confidence != .unknown }
         return Watch(channels: channels, confidence: rule.confidence, note: rule.note,
                      source: sources[rule.src], checked: rule.checked ?? checked)
     }

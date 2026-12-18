@@ -11,15 +11,31 @@ public protocol DataTransport: Sendable {
     func get(_ url: URL, ifNoneMatch: String?) async throws -> (status: Int, body: Data, etag: String?)
 }
 
+/// Refuses every redirect, so the one allowed host cannot hand the request
+/// to another: the 3xx itself comes back and is treated as an error.
+final class RefuseRedirects: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
 public struct URLSessionTransport: DataTransport {
+    private static let session = URLSession(configuration: .ephemeral,
+                                            delegate: RefuseRedirects(), delegateQueue: nil)
+
     public init() {}
 
     public func get(_ url: URL, ifNoneMatch: String?) async throws -> (status: Int, body: Data, etag: String?) {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let tag = ifNoneMatch { request.setValue(tag, forHTTPHeaderField: "If-None-Match") }
-        let (body, response) = try await URLSession.shared.data(for: request)
+        let (body, response) = try await URLSessionTransport.session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw DataStoreError.badResponse }
+        // Belt and braces: the answer must come from the host that was asked.
+        guard http.url?.host == url.host else { throw DataStoreError.blockedHost }
         return (http.statusCode, body, http.value(forHTTPHeaderField: "ETag"))
     }
 }
@@ -41,20 +57,26 @@ public enum DataOrigin: Equatable, Sendable {
 ///
 /// The rules match the web-view build (src/native-bridge.js) so the two
 /// apps agree and a tester upgrading keeps their saved copy:
-/// - only https://game-day-north.vercel.app/data.json is fetched;
+/// - only https://game-day-north.vercel.app/data.json is fetched, and a
+///   redirect to anywhere else is refused;
 /// - a body over 8 MB is refused;
 /// - the saved copy lives at Library/GameDayNorth/data.json, its ETag
 ///   beside it in data.etag, and the tag is written after the file;
 /// - a 304 is only accepted for a tag that was sent;
 /// - a file that does not decode, or has no fixtures, never replaces
 ///   the last good copy;
+/// - a file generated before the copy in hand never replaces it;
+/// - a copy that cannot be written to disk is still shown;
 /// - a copy is trusted for 12 hours after it was generated, and a
-///   refresh is due 15 minutes after the last check.
+///   refresh is due 15 minutes after the last check (30 seconds while
+///   there is no copy at all, so a first launch that missed recovers).
 public actor DataStore {
     public static let dataURL = URL(string: "https://game-day-north.vercel.app/data.json")!
     public static let maxBytes = 8 * 1024 * 1024
     public static let trustWindow: TimeInterval = 12 * 60 * 60
     public static let refreshInterval: TimeInterval = 15 * 60
+    /// The wait between checks while there is nothing to show at all.
+    public static let emptyRetryInterval: TimeInterval = 30
 
     public private(set) var current: DataFile?
     public private(set) var origin: DataOrigin?
@@ -128,9 +150,12 @@ public actor DataStore {
     }
 
     /// True when nothing has been checked yet or 15 minutes have passed.
+    /// With no copy in hand the wait is 30 seconds: a new install whose
+    /// one fetch failed must not show an empty screen for a quarter hour.
     public var refreshDue: Bool {
         guard let last = lastCheck else { return true }
-        return now().timeIntervalSince(last) >= DataStore.refreshInterval
+        let wait = current == nil ? DataStore.emptyRetryInterval : DataStore.refreshInterval
+        return now().timeIntervalSince(last) >= wait
     }
 
     // MARK: Refreshing
@@ -157,9 +182,16 @@ public actor DataStore {
         }
         guard (200..<300).contains(status) else { throw DataStoreError.http(status) }
         let file = try DataStore.validate(body)
-        try save(body, etag: etag)
+        // Two refreshes can overlap (the actor is re-entered at the await
+        // above), and the slower one may carry an older edge copy. Never go
+        // backwards, in memory or on disk.
+        if let held = current, file.generated < held.generated { return .unchanged }
+        // Show it first, save it second: a full disk must not throw away a
+        // good download. The tag on disk then still describes the older
+        // saved file, so the next check simply fetches whole again.
         current = file
         origin = .network
+        try? save(body, etag: etag)
         return .updated
     }
 
