@@ -326,3 +326,9 @@ test("startup and a changed pick ask for a full pass", () => {
 test("the slow schedule refresh is still there for post-final corrections", () => {
   assert.match(SRC, /setInterval\(\(\)=>\{ if\(liveMode!==false\) refreshLive\(\); \}, 15\*60000\);/);
 });
+
+test("a page that found nothing reachable tries again on return and when the connection comes back", () => {
+  const vis = /addEventListener\("visibilitychange"[\s\S]*?\n\}\);/.exec(SRC)[0];
+  assert.doesNotMatch(vis, /if\(liveMode !== false\) refreshLive\(\)/, "returning to the tab retries after a failed pass");
+  assert.match(SRC, /addEventListener\("online", \(\)=>\{ refreshLive\(\); \}\)/);
+});
