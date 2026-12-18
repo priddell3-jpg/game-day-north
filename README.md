@@ -568,15 +568,25 @@ a `mode` input:
   (including one from before `counts.seasonYears` existed) a `today` run
   builds in full.
 
-The external timer (cron-job.org, free) sends
-`POST https://api.github.com/repos/priddell3-jpg/game-day-north/actions/workflows/refresh-data.yml/dispatches`
-with `{"ref":"main","inputs":{"mode":"today"}}` (or `"full"`), headers
-`Accept: application/vnd.github+json` and `Authorization: Bearer <token>`.
-The token is a fine-grained GitHub token limited to this repository with
-only **Actions: read and write**. GitHub answers with a 2xx status (204, or 200 with the new run's details). Every
-run that changes a fixture commits, and every commit deploys on Vercel,
-whose Hobby plan allows 100 deployments a day, so keep the `today` timer
-to game hours.
+The refresh pacer (`.github/workflows/refresh-pacer.yml`, added with the
+"today" mode) does the starting. It is one job that stays awake for five and
+a half hours, asks `scripts/lib/pace.mjs` every five minutes whether a
+refresh is due, and dispatches one: `full` every three hours, and `today`
+every 30 minutes from noon to 1 a.m. Eastern. Before its time runs out it
+dispatches its own successor, so one pacer is always awake. It needs no
+secret and no outside service: `GITHUB_TOKEN` is allowed to start
+`workflow_dispatch` runs, and Actions minutes are free on a public
+repository. Its own two-hourly cron restarts the relay if a hand-over is
+ever lost. To pause it, disable "Refresh pacer" in the Actions tab.
+
+Every run that changes a fixture commits, and every commit deploys on
+Vercel, whose Hobby plan allows 100 deployments a day. The pacer's schedule
+tops out around 34 refreshes a day (8 full, 26 today), and only those that
+change something commit. An outside timer (for example cron-job.org calling
+`POST /repos/priddell3-jpg/game-day-north/actions/workflows/refresh-data.yml/dispatches`
+with `{"ref":"main","inputs":{"mode":"today"}}` and a fine-grained token
+limited to **Actions: read and write**) works too, if the pacer is ever not
+wanted.
 
 Outages, in order, with what held and what did not.
 
