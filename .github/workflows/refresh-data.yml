@@ -1,15 +1,29 @@
 name: Refresh fixtures
+# The mode goes in the title so the refresh pacer can tell a full run
+# from a quick one (scripts/lib/pace.mjs runMode).
+run-name: "Refresh fixtures (${{ inputs.mode || 'full' }})"
 
 # One machine talks to the sports API on a schedule and commits the
 # result, so visitors read a file from this repo instead of each of them
 # calling an undocumented endpoint from their own browser.
 on:
   schedule:
-    # Every three hours. The file carries fixtures, which barely move;
-    # anything in progress is read live by the page itself, so a tighter
-    # schedule would buy nothing but bot commits.
+    # Every three hours, as a backup only. GitHub's scheduler runs late
+    # and skips most of these (about two a day landed in December 2026),
+    # so the refresh is started on time by the refresh pacer
+    # (refresh-pacer.yml), which calls the workflow_dispatch below: "full"
+    # every three hours and "today" every 30 minutes in game hours.
+    # README "Ops notes" has the details.
     - cron: "20 */3 * * *"
-  workflow_dispatch:             # and on demand from the Actions tab
+  workflow_dispatch:             # from the refresh pacer, or the Actions tab
+    inputs:
+      mode:
+        description: "full: the whole 84-day window (~1,400 requests). today: three Eastern days, the rest carried from the last file (~100 requests)."
+        type: choice
+        default: full
+        options:
+          - full
+          - today
   push:
     paths:
       # scripts/** rather than the entry point alone: the build now
@@ -40,6 +54,9 @@ jobs:
           node-version: "22"
 
       - name: Build data.json
+        env:
+          # Scheduled and push runs have no inputs, so they build in full.
+          REFRESH_MODE: ${{ inputs.mode || 'full' }}
         run: node scripts/fetch-data.mjs
 
       - name: Commit if anything changed

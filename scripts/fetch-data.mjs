@@ -41,7 +41,7 @@ import { RACE_SOURCES, groupsFrom, groupIdFor, seasonOf, heldGroups,
          STANDINGS_HOLD } from "./lib/race.mjs";
 import { TABLE_SOURCES, tableProblem } from "./lib/records.mjs";
 import { MAX_LIMIT, planRanges, planDays, splitRange, dateKey, compFloorProblems, describeFloor,
-         isCarriedSeason } from "./lib/fetch-plan.mjs";
+         isCarriedSeason, quickDays, carriedFixtures } from "./lib/fetch-plan.mjs";
 import { disputeKickoffs, unknownSides } from "./lib/nations.mjs";
 import { normalizeTennis, normalizeRankings, KEEP_COMPLETED_DAYS as TENNIS_BACK_DAYS,
          HORIZON_DAYS as TENNIS_FORWARD_DAYS } from "./lib/tennis.mjs";
@@ -202,9 +202,9 @@ const noteSeason = (comp, ev) => {
    to the same rule — a day that cannot be fetched is fatal, because
    every day is part of the window and a file missing part of a league
    is a file with a league missing. */
-async function scoreboardDays(comp, path, fromMs, toMs, consume){
+async function scoreboardDays(comp, path, days, consume){
   let asked = 0;
-  for(const [key] of planDays(fromMs, toMs)){
+  for(const [key] of days){
     const r = await get(ESPN + path + "/scoreboard?dates=" + key + "&limit=" + MAX_LIMIT);
     asked++;
     if(r === FAILED){
@@ -222,22 +222,26 @@ async function scoreboardDays(comp, path, fromMs, toMs, consume){
   }
   return asked;
 }
+/* What happens to one page of a competition's events, however it was
+   asked for: the full build's ranges and days and the quick refresh's
+   three days all read them the same way. */
+const consumerFor = (comp, out) => events => {
+  for(const name of unknownSides(events, comp, idFor)){
+    if(!unknownNations[comp]) unknownNations[comp] = new Set();
+    unknownNations[comp].add(name);
+  }
+  for(const ev of events){
+    noteSeason(comp, ev);
+    /* Preseason is dropped deliberately, and the reasoning lives with
+       the filter in scripts/lib/fetch-plan.mjs rather than here, so it
+       is one line to revisit rather than archaeology. */
+    if(!isCarriedSeason(ev)){ preseasonSkipped++; continue; }
+    out(parseEvent(ev, comp));
+  }
+};
 async function scoreboardRange(comp, path, fromMs, toMs, out){
   let asked = 0, dayRequests = 0, refused = 0;
-  const consume = events => {
-    for(const name of unknownSides(events, comp, idFor)){
-      if(!unknownNations[comp]) unknownNations[comp] = new Set();
-      unknownNations[comp].add(name);
-    }
-    for(const ev of events){
-      noteSeason(comp, ev);
-      /* Preseason is dropped deliberately, and the reasoning lives with
-         the filter in scripts/lib/fetch-plan.mjs rather than here, so it
-         is one line to revisit rather than archaeology. */
-      if(!isCarriedSeason(ev)){ preseasonSkipped++; continue; }
-      out(parseEvent(ev, comp));
-    }
-  };
+  const consume = consumerFor(comp, out);
   const queue = planRanges(comp, fromMs, toMs);
   while(queue.length){
     const [fromKey, toKey, a, b] = queue.shift();
@@ -260,7 +264,7 @@ async function scoreboardRange(comp, path, fromMs, toMs, out){
       refused++;
       console.warn("  ! " + comp + " " + fromKey + "-" + toKey + " refused as a range (HTTP 400)"
         + " — asking one day at a time instead");
-      const n = await scoreboardDays(comp, path, a, b, consume);
+      const n = await scoreboardDays(comp, path, planDays(a, b), consume);
       asked += n; dayRequests += n;
       continue;
     }
@@ -469,6 +473,22 @@ function sameGame(a,b){
 }
 
 const now = Date.now();
+/* REFRESH_MODE=today is the quick refresh (see quickDays in
+   scripts/lib/fetch-plan.mjs): three Eastern days asked fresh, every
+   other fixture carried from the previous file. It needs that file, so
+   without one it is a full build. */
+let quickPrevious = null;
+if(process.env.REFRESH_MODE === "today"){
+  try{ quickPrevious = JSON.parse(readFileSync(new URL("../data.json", import.meta.url), "utf8")); }catch(e){}
+  /* seasonYears arrived with the quick refresh; a file from before it
+     cannot say which season each league is in, so build in full once. */
+  if(!quickPrevious || !Array.isArray(quickPrevious.fixtures) || !quickPrevious.fixtures.length
+     || !quickPrevious.counts || !quickPrevious.counts.seasonYears){
+    console.warn("  ! quick refresh asked for, but the previous data.json cannot be carried — building in full");
+    quickPrevious = null;
+  }
+}
+const QUICK = !!quickPrevious;
 const fixtures = [];
 /* Fixtures already held, indexed by the source's own event id.
 
@@ -546,10 +566,38 @@ console.log("Building fixtures for " + TEAMS.teams.length + " teams across " + c
    publish and which this file has therefore been missing. */
 const scoreboardWindow = { from: now - BACK*DAY, to: now + FORWARD*DAY };
 let scoreboardCalls = 0;
-for(const comp of comps){
-  if(!PATHS[comp]) continue;
-  scoreboardCalls += await scoreboardRange(comp, PATHS[comp],
-    scoreboardWindow.from, scoreboardWindow.to, add);
+if(QUICK){
+  /* One request per competition per Eastern day, under the same fatal
+     rule as the full build's per-day plan: a day that cannot be fetched
+     stops the run and the previous file stays. */
+  const days = quickDays(now);
+  for(const comp of comps){
+    if(!PATHS[comp]) continue;
+    scoreboardCalls += await scoreboardDays(comp, PATHS[comp], days, consumerFor(comp, add));
+    planByComp[comp] = "today";
+  }
+  /* The season each competition is playing, as the last full build read
+     it, so a league with no game in these three days still has its
+     table judged against its own season rather than against nothing. */
+  for(const [comp, years] of Object.entries((quickPrevious.counts || {}).seasonYears || {})){
+    if(!seasonYears.has(comp)) seasonYears.set(comp, new Set());
+    (years || []).forEach(y => seasonYears.get(comp).add(y));
+  }
+  const carried = carriedFixtures(quickPrevious.fixtures, {
+    askedKeys: new Set(days.map(([k]) => k)),
+    freshIds: new Set(fixtures.map(f => f.eid).filter(Boolean)),
+    comps: new Set([...comps].filter(c => PATHS[c])),
+    from: scoreboardWindow.from, to: scoreboardWindow.to
+  });
+  carried.forEach(add);
+  console.log("Quick refresh: " + scoreboardCalls + " scoreboard request(s) for " + days.map(([k]) => k).join(", ")
+    + " (Eastern); " + carried.length + " fixture(s) on other days carried from the previous file");
+} else {
+  for(const comp of comps){
+    if(!PATHS[comp]) continue;
+    scoreboardCalls += await scoreboardRange(comp, PATHS[comp],
+      scoreboardWindow.from, scoreboardWindow.to, add);
+  }
 }
 const planTally = Object.values(planByComp).reduce((a, p) => { a[p] = (a[p] || 0) + 1; return a; }, {});
 console.log("Fixtures: " + scoreboardCalls + " scoreboard request(s) across " + comps.size
@@ -1539,6 +1587,12 @@ const out = {
      page then stops showing the ones it reads from ESPN directly too. */
   ...(TEAM_LOGOS ? {} : {logos:false}),
   counts: { fixtures: fixtures.length, withScore, byComp, requests: calls, failed: failures,
+            /* "full" asks for the whole window; "today" asked for three
+               Eastern days and carried the rest from the previous file. */
+            mode: QUICK ? "today" : "full",
+            /* The seasons each competition's fixtures stated, kept so a
+               quick refresh can judge a table against them too. */
+            seasonYears: Object.fromEntries([...seasonYears].map(([c, ys]) => [c, [...ys].sort()])),
             /* Which form each competition's window was fetched by. "ranged"
                is one request; "per-day" is one per day, the fallback the
                build takes when ESPN refuses the range. Written so the file

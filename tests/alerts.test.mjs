@@ -175,13 +175,13 @@ test("the carrier wording follows the rights table's confidence", () => {
   assert.equal(body({ carriers: [{ name: "TSN", kind: "tv" }, { name: "Sportsnet", kind: "tv" }], confidence: "confirmed" }),
     "Starts in 30 min · on TSN, Sportsnet");
   assert.equal(body({ carriers: [{ name: "TSN", kind: "tv" }], confidence: "expected" }),
-    "Starts in 30 min · expected on TSN");
+    "Starts in 30 min · likely on TSN");
   assert.equal(body({ carriers: [], confidence: "unknown" }),
     "Starts in 30 min · carrier not confirmed");
   /* A carrier that states its own confidence outranks its rule's. */
   assert.equal(body({ carriers: [{ name: "MLS Season Pass", kind: "stream", confidence: "confirmed" },
                                  { name: "TSN", kind: "tv", confidence: "expected" }], confidence: "expected" }),
-    "Starts in 30 min · on MLS Season Pass · expected on TSN");
+    "Starts in 30 min · on MLS Season Pass · likely on TSN");
   /* Unknown stays unknown even when a row lists a name beside it, and a
      confident row with nobody on it is not a carrier either. */
   assert.equal(body({ carriers: [{ name: "TSN", kind: "tv" }], confidence: "unknown" }),
@@ -201,7 +201,7 @@ test("the wording is built from the real rights table", () => {
   assert.equal(P.alertText(nba("det", "tor-nba", "2026-11-21T00:00:00Z")).body,
     "Starts in 30 min · on Prime Video");
   assert.match(P.alertText(nba("den", "no", "2026-11-15T01:00:00Z")).body,
-    /^Starts in 30 min · expected on TSN, Sportsnet, Prime Video, NBA League Pass$/);
+    /^Starts in 30 min · likely on TSN, Sportsnet, Prime Video, NBA League Pass$/);
   assert.equal(P.alertText({ ...nba("a", "b", "2026-11-22T00:30:00Z"), comp: "NOPE" }).body,
     "Starts in 30 min · carrier not confirmed");
 });

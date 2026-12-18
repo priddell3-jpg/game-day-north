@@ -552,6 +552,44 @@ too.
 
 ### Ops notes
 
+**Starting the refresh on time (December 2026).** GitHub's own scheduler
+skipped most of the three-hourly runs: in the first half of December about
+two a day landed, some twelve hours apart. The `cron:` line stays as a
+backup, but the refresh is now started from outside through GitHub's
+"run workflow" API, which starts within about a minute. The workflow takes
+a `mode` input:
+
+- `full` (the default, and what scheduled and push runs use): the whole
+  84-day window, about 1,400 ESPN requests.
+- `today`: only the three US Eastern days around now (yesterday, today,
+  tomorrow), about 60 scoreboard requests plus the standings, rugby,
+  cycling and tennis requests every run makes. Every fixture on another
+  day is carried from the previous `data.json` unchanged, so the file still
+  covers the whole window; only a `full` run adds new days at the far end.
+  The mode is written to `counts.mode`. With no usable previous file
+  (including one from before `counts.seasonYears` existed) a `today` run
+  builds in full.
+
+The refresh pacer (`.github/workflows/refresh-pacer.yml`, added with the
+"today" mode) does the starting. It is one job that stays awake for five and
+a half hours, asks `scripts/lib/pace.mjs` every five minutes whether a
+refresh is due, and dispatches one: `full` every three hours, and `today`
+every 30 minutes from noon to 1 a.m. Eastern. Before its time runs out it
+dispatches its own successor, so one pacer is always awake. It needs no
+secret and no outside service: `GITHUB_TOKEN` is allowed to start
+`workflow_dispatch` runs, and Actions minutes are free on a public
+repository. Its own two-hourly cron restarts the relay if a hand-over is
+ever lost. To pause it, disable "Refresh pacer" in the Actions tab.
+
+Every run that changes a fixture commits, and every commit deploys on
+Vercel, whose Hobby plan allows 100 deployments a day. The pacer's schedule
+tops out around 34 refreshes a day (8 full, 26 today), and only those that
+change something commit. An outside timer (for example cron-job.org calling
+`POST /repos/priddell3-jpg/game-day-north/actions/workflows/refresh-data.yml/dispatches`
+with `{"ref":"main","inputs":{"mode":"today"}}` and a fine-grained token
+limited to **Actions: read and write**) works too, if the pacer is ever not
+wanted.
+
 Outages, in order, with what held and what did not.
 
 - **15–16 September 2026 — ESPN began refusing ranged scoreboard requests.**
