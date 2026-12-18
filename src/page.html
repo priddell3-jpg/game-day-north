@@ -1241,8 +1241,9 @@ function resolveRights(g){
     /* The match's date as a published listing states it, which is the
        Eastern one: Canada at the United States kicks off at 00:00 UTC on
        the 7th and TSN lists it for the 6th. Asked for only by the rules
-       that key on a listing, so nothing else pays for it. */
-    day:()=>listingDay(g.start),
+       that key on a listing, so nothing else pays for it. A game with no
+       kickoff to read has no listing date, so no listing rule matches it. */
+    day:()=>Number.isFinite(g.start) ? listingDay(g.start) : null,
     // tennis rules key on the tournament; every other sport ignores these
     tournament:(tourneyOf(g)||{}).name || "", major:!!((tourneyOf(g)||{}).major)};
   /* The weekday and hour of the broadcast window, on the Eastern clock
