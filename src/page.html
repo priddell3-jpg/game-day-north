@@ -4211,7 +4211,7 @@ function alertClip(text, max){
 }
 
 /* Where it is on, in the rights table's own confidence. A confirmed
-   carrier is named; an expected one is named as expected; and where the
+   carrier is named; an expected one is named as likely; and where the
    table does not know, the alert says so rather than guessing. A carrier
    may state its own confidence, which then outranks its rule's. */
 function alertCarriers(g){
@@ -4226,7 +4226,7 @@ function alertCarriers(g){
   });
   const parts = [];
   if(sure.length) parts.push("on " + sure.join(", "));
-  if(maybe.length) parts.push("expected on " + maybe.join(", "));
+  if(maybe.length) parts.push("likely on " + maybe.join(", "));
   return parts.length ? parts.join(" \u00b7 ") : "carrier not confirmed";
 }
 
@@ -4579,27 +4579,27 @@ function servicesFor(g){
   return ids;
 }
 const covered = g => { const ids = servicesFor(g); return ids.length ? ids.some(s=>services.has(s)) : false; };
-/* An inferred carrier is useful while a game is distant. Inside five
-   days it either has a fixture-level confirmation or it does not: stop
-   presenting the inference as somewhere the viewer can watch. A carrier
+/* Every carrier the rights table names is shown, near or far. An
+   inferred one is labelled "Likely" so it never reads as confirmed.
+   (Until Dec 2026 inferred carriers were hidden inside five days, which
+   left most NBA and NHL games with no channel at all on game day: an
+   honest guess labelled as a guess is more use than a blank.) A carrier
    may override its rule's confidence where a mixed rule has one certain
    home and one possible simulcast (MLS Season Pass vs TSN). */
 function visibleRights(g, now){
   const rights = resolveRights(g);
-  const near = g.start <= now + 5*DAY;
-  const carriers = rights.carriers.filter(w=>!near || (w.confidence || rights.confidence) !== "expected");
-  return Object.assign({}, rights, {carriers});
+  return Object.assign({}, rights, {carriers:rights.carriers.slice()});
 }
 function carrierHtml(w, rights){
   const serviceId = CARRIER_SERVICE[w.name];
   const owned = !!(serviceId && services.has(serviceId));
   const expected = (w.confidence || rights.confidence) === "expected";
   const ownership = serviceId ? (owned ? "In your services" : "Not in your services") : "";
-  const label = [w.name, ownership, expected ? "Expected" : "Confirmed"].filter(Boolean).join(" — ");
+  const label = [w.name, ownership, expected ? "Likely" : "Confirmed"].filter(Boolean).join(" — ");
   return '<span class="svc '+w.kind+(owned?' owned':'')+(expected?' expected':'')+'"'
     + ' title="'+esc([rights.note, ownership].filter(Boolean).join(" · "))+'" aria-label="'+esc(label)+'">'
     + '<span class="pip" aria-hidden="true"></span>'+esc(w.name)
-    + (expected?'<span class="svc-expected">Expected</span>':'')+'</span>';
+    + (expected?'<span class="svc-expected">Likely</span>':'')+'</span>';
 }
 function coverageReport(now){
   const window = myGames().filter(g=>g.start>=now && g.start<now+90*DAY);
@@ -6381,7 +6381,7 @@ function renderRights(){
     + '<th>Competition</th><th>Canada</th><th>Confidence</th><th>Note</th><th>Source</th><th>Checked</th></tr></thead><tbody>'
     + rows.map(r=>'<tr><td><b>'+esc(COMPS[r.comp].name)+'</b></td>'
         + '<td>'+(r.carriers.length ? r.carriers.map(c=>esc(c.name)).join(", ") : "&mdash;")+'</td>'
-        + '<td><span class="pill '+r.confidence+'">'+r.confidence+'</span></td>'
+        + '<td><span class="pill '+r.confidence+'">'+(r.confidence==="expected"?"likely":r.confidence)+'</span></td>'
         + '<td>'+esc(r.note)+'</td>'
         + '<td>'+(r.src&&r.src.url?'<a href="'+esc(r.src.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.src.label)+'</a>':esc(r.src?r.src.label:"&mdash;"))+'</td>'
         + '<td style="white-space:nowrap;font-family:var(--mono);font-size:11px;color:var(--muted)">'+esc(r.checked||"&mdash;")+'</td></tr>').join("")
@@ -6440,7 +6440,7 @@ function noteBlock(){
         + (liveErr?'<span class="conf-note warn">reason: '+esc(liveErr)+'</span> ':'')
       : '<b>Checking for live data&hellip;</b> ';
   return '<div class="note">' + liveLine
-    + 'Games inside five days show only confirmed carriers. Longer-range coverage may be marked <span class="pill expected">Expected</span> until a fixture-level listing appears. '
+    + 'A channel marked <span class="pill expected">Likely</span> comes from the season&rsquo;s rights deal, not a listing for that game; confirmed channels carry no mark. '
     + 'Your teams, services and score setting are stored '+statePlace+' only &mdash; anyone else opening the same link sets up their own. '
     + (n? '<b>'+n+'</b> game'+(n===1?"":"s")+' saved '+statePlace+'.'
         : 'Save a game to mark it here &mdash; a bookmark '+statePlace+', not a notification.')

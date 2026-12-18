@@ -214,9 +214,11 @@ test("the MLS fixture that already worked still says the same thing", () => {
     venue:{name:"BC Place", city:"Vancouver", country:"Canada"}}), NOW);
   assert.match(html, /in Vancouver/);
   assert.match(html, /MLS Season Pass/);
-  assert.doesNotMatch(html, />TSN</, "an unconfirmed simulcast disappears inside five days");
+  assert.match(html, /class="svc tv expected"[^>]*aria-label="TSN[^\"]*Likely/,
+    "an unconfirmed simulcast stays visible inside five days, labelled Likely");
+  assert.match(html, /<span class="svc-expected">Likely<\/span>/);
   assert.doesNotMatch(html, />Listed</, "a near fixture simply says where it is");
-  assert.doesNotMatch(html, />Expected</);
+  assert.doesNotMatch(html, />Expected</, "the word Expected is retired from the row");
 });
 
 test("a distant MLS game distinguishes the service I have from an expected alternative", () => {
@@ -227,8 +229,8 @@ test("a distant MLS game distinguishes the service I have from an expected alter
     away:{id:"hou", home:"MLS", city:"Houston Dynamo FC", name:"Houston Dynamo FC", abbr:"HOU", color:"#f60", full:true},
     venue:{name:"BC Place", city:"Vancouver", country:"Canada"}}), NOW);
   assert.match(html, /class="svc stream owned"[^>]*aria-label="MLS Season Pass[^\"]*In your services/);
-  assert.match(html, /class="svc tv expected"[^>]*aria-label="TSN[^\"]*Not in your services[^\"]*Expected/);
-  assert.match(html, /<span class="svc-expected">Expected<\/span>/);
+  assert.match(html, /class="svc tv expected"[^>]*aria-label="TSN[^\"]*Not in your services[^\"]*Likely/);
+  assert.match(html, /<span class="svc-expected">Likely<\/span>/);
   assert.match(html, />Listed</);
   assert.doesNotMatch(html, /You have it|Needs /);
 });
