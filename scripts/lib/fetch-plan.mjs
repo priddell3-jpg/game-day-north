@@ -216,3 +216,47 @@ export function isCarriedSeason(ev){
   if(!slug) return true;
   return EXCLUDED_SEASON_SLUGS.indexOf(slug) < 0;
 }
+
+/* ============ the quick "today" refresh ============
+
+   The full build asks every competition for its whole 84-day window,
+   about 1,400 requests, which is too many to repeat every fifteen
+   minutes while games are on. The quick refresh asks only for the three
+   US Eastern days around now (ESPN files a game under its Eastern date)
+   and carries every other fixture from the previous file unchanged, so
+   the file still covers the whole window. A full build still runs a few
+   times a day and is the only one that brings in new days at the far
+   end of the window. */
+export const QUICK_DAYS_BACK = 1, QUICK_DAYS_FORWARD = 1;
+
+/* The US Eastern calendar date of an instant, as ESPN's dates= key. */
+const ET_DATE = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"
+});
+export const etDateKey = ms => ET_DATE.format(new Date(ms)).replace(/-/g, "");
+
+/* The Eastern days a quick refresh asks for, as [key, ms] pairs shaped
+   like planDays's, oldest first. */
+export function quickDays(now, back = QUICK_DAYS_BACK, forward = QUICK_DAYS_FORWARD){
+  const out = [];
+  for(let i = -back; i <= forward; i++){
+    const key = etDateKey(now + i * DAY);
+    if(!out.some(([k]) => k === key)) out.push([key, now + i * DAY]);
+  }
+  return out;
+}
+
+/* Which fixtures of the previous file a quick refresh keeps as they
+   were. A fixture is carried only when its competition is one the
+   scoreboard is asked about, its Eastern date was not asked for this
+   run (those days come fresh, so a game that was dropped or moved is not
+   kept on stale say-so), and the fresh fetch has not already returned
+   the same event id (a game moved into the fetched days must not
+   appear twice). Nothing outside [from, to] is carried. */
+export function carriedFixtures(prevFixtures, { askedKeys, freshIds, comps, from, to }){
+  return (prevFixtures || []).filter(f =>
+    f && comps.has(f.comp)
+    && typeof f.start === "number" && f.start >= from && f.start <= to
+    && !askedKeys.has(etDateKey(f.start))
+    && !(f.eid && freshIds.has(f.eid)));
+}
