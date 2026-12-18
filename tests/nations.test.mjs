@@ -357,11 +357,13 @@ test("a Canada match TSN has not listed is expected on TSN, not confirmed", () =
   assert.deepEqual(names(r), ["TSN"]);
   assert.equal(r.confidence, "expected");
   assert.equal(r.src, page.SRC.tsnfall);
-  /* And inside five days an expectation is no longer offered as
-     somewhere to watch: the row says coverage is not confirmed. */
+  /* And inside five days the expectation is still shown, labelled
+     Likely, rather than leaving the row with no channel at all. */
   const near = g.start - 2 * 86400000;
-  assert.deepEqual(page.visibleRights(g, near).carriers, []);
-  assert.match(page.gameRow(g, near), /Coverage not confirmed/);
+  assert.deepEqual(names(page.visibleRights(g, near)), ["TSN"]);
+  const row = page.gameRow(g, near);
+  assert.match(row, /<span class="svc-expected">Likely<\/span>/);
+  assert.doesNotMatch(row, /Coverage not confirmed/);
 });
 
 test("a friendly without Canada claims no carrier", () => {
