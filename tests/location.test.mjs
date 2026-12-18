@@ -282,7 +282,11 @@ test("every soccer fixture in the committed file renders a location", () => {
 /* ---------------- through the pipeline ---------------- */
 
 test("a venue survives being written to the file and read back", () => {
-  const d = JSON.parse(readFileSync(new URL("../data.json", import.meta.url), "utf8"));
+  /* Read from a frozen copy of a file the pipeline wrote in October
+     2026, not the live one: each winter ESPN publishes the next MLS
+     season's fixtures before it names their venues, which is the source
+     saying nothing yet, not the pipeline losing anything. */
+  const d = JSON.parse(readFileSync(new URL("./fixtures/data-2026-10-19.json", import.meta.url), "utf8"));
   const soccer = d.fixtures.filter(f => ["EPL","MLS","EFL","FAC","UCL","LALIGA","SERIEA","BUNDES","LIGUE1"].includes(f.comp));
   assert.ok(soccer.length > 50, "the committed file should carry plenty of soccer");
   const without = soccer.filter(f => !f.venue || !f.venue.city);
