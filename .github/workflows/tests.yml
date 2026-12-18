@@ -43,3 +43,17 @@ jobs:
         # directory form changed underneath it. Naming the files works on
         # both and says exactly what is being run.
         run: node --test tests/*.test.mjs
+
+  swift:
+    # The native screens' data layer (ios/IsItOnData). It has no UI and no
+    # dependencies, so it builds and tests on Linux with the Swift that
+    # GitHub's Ubuntu runners already carry; no Mac minutes needed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Swift version
+        run: swift --version
+      - name: Run Swift tests
+        working-directory: ios/IsItOnData
+        run: swift test
