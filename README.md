@@ -550,6 +550,34 @@ too.
 
 ### Ops notes
 
+**Starting the refresh on time (December 2026).** GitHub's own scheduler
+skipped most of the three-hourly runs: in the first half of December about
+two a day landed, some twelve hours apart. The `cron:` line stays as a
+backup, but the refresh is now started from outside through GitHub's
+"run workflow" API, which starts within about a minute. The workflow takes
+a `mode` input:
+
+- `full` (the default, and what scheduled and push runs use): the whole
+  84-day window, about 1,400 ESPN requests.
+- `today`: only the three US Eastern days around now (yesterday, today,
+  tomorrow), about 60 scoreboard requests plus the standings, rugby,
+  cycling and tennis requests every run makes. Every fixture on another
+  day is carried from the previous `data.json` unchanged, so the file still
+  covers the whole window; only a `full` run adds new days at the far end.
+  The mode is written to `counts.mode`. With no usable previous file
+  (including one from before `counts.seasonYears` existed) a `today` run
+  builds in full.
+
+The external timer (cron-job.org, free) sends
+`POST https://api.github.com/repos/priddell3-jpg/game-day-north/actions/workflows/refresh-data.yml/dispatches`
+with `{"ref":"main","inputs":{"mode":"today"}}` (or `"full"`), headers
+`Accept: application/vnd.github+json` and `Authorization: Bearer <token>`.
+The token is a fine-grained GitHub token limited to this repository with
+only **Actions: read and write**. GitHub answers with a 2xx status (204, or 200 with the new run's details). Every
+run that changes a fixture commits, and every commit deploys on Vercel,
+whose Hobby plan allows 100 deployments a day, so keep the `today` timer
+to game hours.
+
 Outages, in order, with what held and what did not.
 
 - **15–16 September 2026 — ESPN began refusing ranged scoreboard requests.**
