@@ -172,3 +172,35 @@ test("the pacer runs the watch, may open issues, and can be drilled by hand", ()
   const sentinel = readFileSync(new URL("../.github/workflows/freshness-sentinel.yml", import.meta.url), "utf8");
   assert.match(sentinel, /--assignee "\$\{GITHUB_REPOSITORY_OWNER\}"/);
 });
+
+test("each failure the build prints is mapped to its runbook section", async () => {
+  const { likelyCause } = await import("../scripts/lib/feed-health.mjs");
+  const down = { down: true, fails: 3 };
+  const cause = line => likelyCause({ runs: down, logLines: [line] });
+  assert.equal(cause("no route to the sports API — 12 requests failed with nothing succeeding"), "espn-unreachable");
+  assert.equal(cause("NHL 20261218 could not be fetched. That day is part of the competition's window"), "requests-refused");
+  assert.equal(cause("NBA returned 1000 events for the single day 20261218 — at the request ceiling"), "feed-truncated");
+  assert.equal(cause("  MLB: 20 fixtures last run, 0 now — the competition is entirely absent\nA competition collapsed between runs"), "league-vanished");
+  assert.equal(cause(" ! [rejected]        main -> main (fetch first)"), "push-race");
+  assert.equal(cause("something new"), "unknown");
+  assert.equal(likelyCause({ runs: { down: true, fails: 0 } }), "refresh-not-running");
+  assert.equal(likelyCause({ runs: { down: false }, data: { changed: true } }), "data-changed");
+  assert.equal(likelyCause({ runs: { down: false }, data: { changed: false } }), null);
+});
+
+test("every cause the watch can name has a section in the runbook, and the sentinel points there", () => {
+  const book = readFileSync(new URL("../docs/FEED-RUNBOOK.md", import.meta.url), "utf8");
+  for (const c of ["push-race", "espn-unreachable", "requests-refused", "feed-truncated", "league-vanished",
+                   "data-changed", "refresh-not-running", "not-deployed", "unknown"])
+    assert.match(book, new RegExp('<a id="' + c + '"></a>\\n## ' + c), c);
+  const sentinel = readFileSync(new URL("../.github/workflows/freshness-sentinel.yml", import.meta.url), "utf8");
+  assert.match(sentinel, /docs\/FEED-RUNBOOK\.md, section not-deployed/);
+});
+
+test("the alert links the runbook section for its cause", () => {
+  const runs = { down: true, fails: 3, problems: ["3 refresh runs in a row have failed."], lastOk: null, lastFail: { id: 9 } };
+  const alert = alertFor({ runs, data: { problems: [] } });
+  const body = issueBody(alert, { runs, data: {}, repoUrl: "https://github.com/o/r", checkedAt: "t",
+    logLines: ["A competition collapsed between runs — keeping the existing file:"] });
+  assert.match(body, /Likely cause: `league-vanished`.*\(https:\/\/github\.com\/o\/r\/blob\/main\/docs\/FEED-RUNBOOK\.md#league-vanished\)/);
+});

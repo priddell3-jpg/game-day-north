@@ -7,7 +7,7 @@
    Called every 15 minutes by the refresh pacer. Can also be run by hand:
      GITHUB_TOKEN=… GITHUB_REPOSITORY=owner/repo node scripts/feed-watch.mjs --dry-run
    prints the verdict and touches nothing. */
-import { judgeRuns, judgeData, errorLines, alertFor } from "./lib/feed-health.mjs";
+import { judgeRuns, judgeData, errorLines, alertFor, likelyCause } from "./lib/feed-health.mjs";
 import { makeGh } from "./lib/gh-api.mjs";
 
 export const LABEL = "feed-down";
@@ -24,6 +24,9 @@ async function lastFailureLog(gh, run) {
 export function issueBody(alert, { runs, data, logLines, repoUrl, checkedAt }) {
   const out = [];
   if (alert.kind === "drill") out.push("> ### 🧪 This is a drill. No outage happened.", "");
+  const cause = alert.kind === "drill" ? null : likelyCause({ runs, data, logLines });
+  const book = repoUrl + "/blob/main/docs/FEED-RUNBOOK.md";
+  if (cause) out.push("**Likely cause: `" + cause + "`.** What to do, and who does it: [runbook, " + cause + "](" + book + "#" + cause + ")", "");
   out.push("**What the feed watch saw**", "", ...alert.problems.map(p => "- " + p), "");
   if (runs) {
     out.push("| | |", "|---|---|",
@@ -42,8 +45,8 @@ export function issueBody(alert, { runs, data, logLines, repoUrl, checkedAt }) {
     "publishes a file with a league missing). Once that file is 90 minutes old the page also asks",
     "ESPN directly for anything in progress, and after 12 hours it says it is showing an older schedule.",
     "",
-    "**Where to look:** the failed run's log (linked above) names the league and the reason. The",
-    "README's Ops notes list past outages and what fixed them.",
+    "**Where to look:** the failed run's log (linked above) names the league and the reason. Every",
+    "fix, by cause, with who does it and which need Pat's yes: [docs/FEED-RUNBOOK.md](" + book + ").",
     "",
     "This issue is rewritten on every check and closes itself once refreshes succeed and the data looks right.");
   return out.join("\n") + "\n";

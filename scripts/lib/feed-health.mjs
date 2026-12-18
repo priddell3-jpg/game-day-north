@@ -83,6 +83,26 @@ export function errorLines(log, max = 12) {
     .slice(-max);
 }
 
+/* The runbook section (docs/FEED-RUNBOOK.md) for what the failed run
+   printed, or for a data problem. First match wins, most specific first. */
+const CAUSES = [
+  ["espn-unreachable", /no route to the sports API/],
+  ["feed-truncated", /at the request ceiling/],
+  ["requests-refused", /could not be fetched|HTTP (400|403|429)/],
+  ["league-vanished", /collapsed between runs|looks like an upstream outage/],
+  ["push-race", /\[rejected\]|failed to push|non-fast-forward/]
+];
+export function likelyCause({ runs, data, logLines = [] }) {
+  if (runs && runs.down) {
+    if (!runs.fails) return "refresh-not-running";
+    const text = logLines.join("\n");
+    for (const [cause, re] of CAUSES) if (re.test(text)) return cause;
+    return "unknown";
+  }
+  if (data && data.changed) return "data-changed";
+  return null;
+}
+
 /* One alert, rewritten in place. null when all is well. */
 export function alertFor({ runs, data, drill = false }) {
   const problems = [...(runs ? runs.problems : []), ...(data ? data.problems : [])];

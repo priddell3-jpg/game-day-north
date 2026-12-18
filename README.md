@@ -617,6 +617,10 @@ Three layers, all inside GitHub, no cost:
    rather than the repository, so it also catches a refresh that commits
    but never deploys. Its issues are now assigned to the owner too.
 
+What to do when one fires: [docs/FEED-RUNBOOK.md](docs/FEED-RUNBOOK.md),
+one section per kind of failure, with who does each fix and which need
+Pat's yes. Each `feed-down` issue names its likely cause and links there.
+
 Visitors meanwhile: the page keeps showing the last good file, asks ESPN
 directly for anything in progress once the file is 90 minutes old, and says
 "Showing an older schedule" after 12 hours.
