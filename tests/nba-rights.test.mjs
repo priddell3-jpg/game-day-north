@@ -27,11 +27,14 @@ const CUP_NIGHT_OTHER = () => nba("ind", "nyk", "2026-11-14T00:30:00Z");
 const PLAIN_NIGHT_TOR = () => nba("tor-nba", "mem", "2026-11-22T00:30:00Z");
 const PLAIN_NIGHT_OTHER = () => nba("den", "no", "2026-11-15T01:00:00Z");
 
-test("the shared CHECKED date is untouched and the NBA rows do not use it", () => {
+test("the shared CHECKED date is untouched and the NBA rows carry their own", () => {
   assert.equal(page.CHECKED, "2026-08-22");
   const rows = page.RIGHTS.filter(r => r.comp === "NBA");
-  assert.equal(rows.length, 3);
-  for(const r of rows) assert.equal(r.checked, "2026-11-15", r.note);
+  assert.equal(rows.length, 4);
+  /* The two Raptors rows were re-checked against TSN's list on 18 Dec. */
+  const raptors = rows.filter(r => r.if && r.if.teams && r.if.teams.includes("tor-nba"));
+  assert.equal(raptors.length, 2);
+  for(const r of rows) assert.equal(r.checked, raptors.includes(r) ? "2026-12-18" : "2026-11-15", r.note);
 });
 
 test("a Cup night is Prime Video's alone, whoever is playing", () => {
@@ -56,14 +59,42 @@ test("the Cup nights are keyed on the Eastern listing date, like the INTF rows",
   assert.deepEqual([...CUP_NIGHTS].sort(), CUP_NIGHTS, "in calendar order");
 });
 
-test("a Raptors game on an ordinary night is TSN and Sportsnet, confirmed, citing TSN's renewal", () => {
-  const r = page.resolveRights(PLAIN_NIGHT_TOR());
-  assert.deepEqual(names(r), ["TSN", "Sportsnet"]);
+test("a Raptors game on TSN's own list is TSN, confirmed, citing that list", () => {
+  /* Rockets at Raptors, Sun 20 Dec 2026: on TSN's list (TSN4). */
+  const r = page.resolveRights(nba("tor-nba", "hou", "2026-12-20T20:30:00Z"));
+  assert.deepEqual(names(r), ["TSN", "TSN+"]);
   assert.equal(r.confidence, "confirmed");
-  assert.equal(r.src, page.SRC.nbatsn);
+  assert.equal(r.src, page.SRC.raptorstsn);
+  assert.match(r.src.url, /^https:\/\/www\.tsn\.ca\//);
+});
+
+test("TSN's list is keyed on the Eastern date: a late tip-off is still that night", () => {
+  /* Raptors at Trail Blazers, Tue 23 Mar 2027, 10 p.m. ET: 02:00 UTC on the 24th. */
+  const r = page.resolveRights(nba("por", "tor-nba", "2027-03-24T02:00:00Z"));
+  assert.deepEqual(names(r), ["TSN", "TSN+"]);
+});
+
+test("TSN's list holds forty Raptors games, in calendar order, all in the 2026-27 season", () => {
+  const row = page.RIGHTS.find(r => r.src === page.SRC.raptorstsn);
+  const days = row.if.day;
+  assert.equal(days.length, 40);
+  assert.deepEqual([...days].sort(), days);
+  assert.ok(days[0] >= "2026-10-20" && days[days.length - 1] <= "2027-04-15");
+});
+
+test("a Raptors game not on TSN's list is Sportsnet's half, and only likely", () => {
+  /* Memphis at Toronto, Sat 21 Nov 2026: not on TSN's list. One channel,
+     never both: the split gives each game to one of the two. */
+  const r = page.resolveRights(PLAIN_NIGHT_TOR());
+  assert.deepEqual(names(r), ["Sportsnet", "Sportsnet+"]);
+  assert.equal(r.confidence, "expected");
+  assert.equal(r.src, page.SRC.nbasn);
   assert.match(r.note, /41\/41/);
-  assert.match(r.note, /2035-36/);
   assert.match(r.note, /Prime Video exclusives/, "the two streaming-only games are admitted to");
+});
+
+test("a Raptors Cup night still belongs to Prime Video, ahead of both Raptors rows", () => {
+  assert.deepEqual(names(page.resolveRights(CUP_NIGHT_TOR())), ["Prime Video"]);
 });
 
 test("any other game names Prime Video among the carriers and cites the Sportsnet renewal", () => {

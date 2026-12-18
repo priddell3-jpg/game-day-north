@@ -197,7 +197,9 @@ test("the wording is built from the real rights table", () => {
     result: { status: "scheduled", label: "", score: null } });
   /* The same four nights tests/nba-rights.test.mjs resolves. */
   assert.equal(P.alertText(nba("tor-nba", "mem", "2026-11-22T00:30:00Z")).body,
-    "Starts in 30 min · on TSN, Sportsnet");
+    "Starts in 30 min · expected on Sportsnet, Sportsnet+");
+  assert.equal(P.alertText(nba("tor-nba", "hou", "2026-12-20T20:30:00Z")).body,
+    "Starts in 30 min · on TSN, TSN+");
   assert.equal(P.alertText(nba("det", "tor-nba", "2026-11-21T00:00:00Z")).body,
     "Starts in 30 min · on Prime Video");
   assert.match(P.alertText(nba("den", "no", "2026-11-15T01:00:00Z")).body,
