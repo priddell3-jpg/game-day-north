@@ -76,8 +76,15 @@ export async function feedWatch({ gh, owner, repoUrl, drill = false, dryRun = fa
     } else {
       await gh("/labels", { method: "POST", body: JSON.stringify({ name: LABEL, color: "B60205",
         description: "The ESPN feed has stopped refreshing or changed shape" }) }).catch(() => {});
-      const made = await gh("/issues", { method: "POST", body: JSON.stringify({
-        title: alert.title, body, labels: [LABEL], assignees: owner ? [owner] : [] }) });
+      const create = assignees => gh("/issues", { method: "POST", body: JSON.stringify({
+        title: alert.title, body, labels: [LABEL], assignees }) });
+      /* Assigning is what makes GitHub email the owner, but an owner that
+         cannot be assigned (an organisation, say) makes GitHub refuse the
+         whole issue. An unassigned alert beats none. */
+      const made = await create(owner ? [owner] : []).catch(e => {
+        if (e.status === 422 && owner) { log("feed watch: could not assign " + owner + "; opening unassigned"); return create([]); }
+        throw e;
+      });
       log("feed watch: opened #" + made.number + " (" + verdict + ")");
     }
   } else if (issue) {

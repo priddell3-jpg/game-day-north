@@ -22,14 +22,6 @@ on:
   schedule:
     - cron: "50 */2 * * *"
   workflow_dispatch:
-    inputs:
-      drill:
-        description: >-
-          Open the feed watch's alert on purpose, to prove it reaches you.
-          The issue says in its first line that it is a drill, and the next
-          check (15 minutes later) closes it.
-        type: boolean
-        default: false
 
 permissions:
   actions: write
@@ -53,6 +45,4 @@ jobs:
       - name: Keep the refresh on time
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Empty on scheduled and relayed runs, which is not "true".
-          FEED_WATCH_DRILL: ${{ inputs.drill }}
         run: node scripts/pace-refresh.mjs

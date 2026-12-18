@@ -610,8 +610,9 @@ Three layers, all inside GitHub, no cost:
    run history it would have fired about 16:00 UTC on 15 September (the
    sentinel fired at 19:11) and on the first day of November's outage
    (below), which the sentinel reported without a reason for nine days.
-   To see it work end to end, run "Refresh pacer" by hand with **drill**
-   ticked: the issue says it is a drill and closes 15 minutes later.
+   To see it work end to end, run "Feed watch drill" by hand in the
+   Actions tab: the issue says it is a drill, and the pacer's next check
+   closes it within 15 minutes.
 3. **The freshness sentinel** (below), now started every hour by the
    pacer, so it no longer waits on GitHub's cron. It asks the deployed site
    rather than the repository, so it also catches a refresh that commits

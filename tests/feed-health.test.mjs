@@ -162,15 +162,22 @@ test("a dry run reads but never writes", async () => {
   assert.ok(fake.calls.every(c => c.startsWith("GET ")), fake.calls.join(", "));
 });
 
-test("the pacer runs the watch, may open issues, and can be drilled by hand", () => {
+test("the pacer runs the watch, may open issues, and the drill has its own workflow", () => {
   const flow = readFileSync(new URL("../.github/workflows/refresh-pacer.yml", import.meta.url), "utf8");
   assert.match(flow, /issues: write/);
-  assert.match(flow, /FEED_WATCH_DRILL: \$\{\{ inputs\.drill \}\}/);
+  /* Not on the pacer: a manual pacer run queues behind the running one
+     and is usually replaced before it starts. */
+  assert.doesNotMatch(flow, /drill/);
+  const drill = readFileSync(new URL("../.github/workflows/feed-watch-drill.yml", import.meta.url), "utf8");
+  assert.match(drill, /issues: write/);
+  assert.match(drill, /FEED_WATCH_DRILL: "true"/);
+  assert.match(drill, /node scripts\/feed-watch\.mjs/);
+  assert.doesNotMatch(drill, /concurrency:/);
   const loop = readFileSync(new URL("../scripts/pace-refresh.mjs", import.meta.url), "utf8");
   assert.match(loop, /feedWatch\(/);
   assert.match(loop, /dispatch\("freshness-sentinel\.yml"\)/);
   const sentinel = readFileSync(new URL("../.github/workflows/freshness-sentinel.yml", import.meta.url), "utf8");
-  assert.match(sentinel, /--assignee "\$\{GITHUB_REPOSITORY_OWNER\}"/);
+  assert.match(sentinel, /--assignee "\$\{GITHUB_REPOSITORY_OWNER\}" --body-file body\.md\) \\\n\s+\|\| url=\$\(gh issue create/);
 });
 
 test("each failure the build prints is mapped to its runbook section", async () => {
@@ -203,4 +210,26 @@ test("the alert links the runbook section for its cause", () => {
   const body = issueBody(alert, { runs, data: {}, repoUrl: "https://github.com/o/r", checkedAt: "t",
     logLines: ["A competition collapsed between runs — keeping the existing file:"] });
   assert.match(body, /Likely cause: `league-vanished`.*\(https:\/\/github\.com\/o\/r\/blob\/main\/docs\/FEED-RUNBOOK\.md#league-vanished\)/);
+});
+
+test("postponed, cancelled and suspended games are set aside, not counted as stuck", () => {
+  const finals = Array.from({ length: 9 }, (_, i) => game(8 + i, "final"));
+  const snowed = ["Postponed", "Canceled", "Suspended", "Delayed"].map((label, i) => ({ ...game(7 + i, i === 2 ? "live" : "scheduled"), label }));
+  assert.equal(judgeData(file([...finals, ...snowed])).changed, false);
+  const real = [game(7, "scheduled"), game(8, "scheduled"), game(9, "live")].map(g => ({ ...g, label: "12/17 - 7:00 PM EST" }));
+  assert.equal(judgeData(file([...finals, ...real])).changed, true);
+});
+
+test("an owner who cannot be assigned still gets an issue, unassigned", async () => {
+  const now = at("2026-12-18T12:00:00Z");
+  const fake = fakeGitHub({ runs: () => [], data: () => file([game(8, "final")]) });
+  const strict = async (path, init = {}) => {
+    if (path === "/issues" && init.method === "POST" && JSON.parse(init.body).assignees.length) {
+      const e = new Error("422 Validation Failed (assignees)"); e.status = 422; throw e;
+    }
+    return fake.gh(path, init);
+  };
+  await feedWatch({ gh: strict, owner: "acme", repoUrl: "u", now, log: () => {} });
+  assert.equal(fake.issues.length, 1);
+  assert.deepEqual(fake.issues[0].assignees, []);
 });

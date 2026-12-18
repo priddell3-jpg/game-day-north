@@ -74,6 +74,6 @@ Commits land on main but the site doesn't update.
 
 ---
 
-To check the alert still reaches you, run "Refresh pacer" by hand with
-**drill** ticked. The issue says it's a drill, and the next check closes it 15
-minutes later.
+To check the alert still reaches you, run "Feed watch drill" by hand in
+the Actions tab. The issue says it's a drill, and the pacer's next check
+closes it within 15 minutes.

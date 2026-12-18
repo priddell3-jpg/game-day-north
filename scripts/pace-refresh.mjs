@@ -18,7 +18,6 @@ const TICK_MS = 5 * 60 * 1000;
 const WATCH_EVERY_TICKS = 3;     // feed watch every 15 minutes
 const SENTINEL_EVERY_TICKS = 12; // freshness sentinel every hour
 const started = Date.now();
-let drill = process.env.FEED_WATCH_DRILL === "true";
 
 const gh = makeGh(REPO, process.env.GITHUB_TOKEN);
 
@@ -58,9 +57,8 @@ for (let tick = 0; Date.now() - started < LIFETIME_MS; tick++) {
   }
   if (tick % WATCH_EVERY_TICKS === 0) {
     try {
-      await feedWatch({ gh, owner: OWNER, repoUrl: "https://github.com/" + REPO, drill,
+      await feedWatch({ gh, owner: OWNER, repoUrl: "https://github.com/" + REPO,
         log: m => console.log(new Date().toISOString(), m) });
-      drill = false; // a drill opens the alert once; the next check closes it
     } catch (e) { console.log(new Date().toISOString(), "feed watch failed:", e.message); }
   }
   if (tick % SENTINEL_EVERY_TICKS === 0) {

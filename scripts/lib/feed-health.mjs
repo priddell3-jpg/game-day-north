@@ -48,7 +48,12 @@ export function judgeRuns(runs, now) {
            lastOk: lastOk || null, lastFail: fails ? done[0] : null };
 }
 
-const DONE = new Set(["final", "postponed", "canceled", "cancelled"]);
+/* The build only ever writes final, live or scheduled (fetch-data.mjs):
+   a postponed game stays "scheduled" and a suspended one "live". ESPN's
+   own words survive in the label ("Postponed", "Canceled", "Suspended",
+   "Delayed"), so those are set aside rather than counted as stuck; a
+   snowed-out evening must not read as a broken feed. */
+const SET_ASIDE = /postpon|cancel|suspend|delay|abandon|forfeit/i;
 
 /* data: a data.json as committed. Judged at its own generated time, so an
    old file is not blamed for games that started after it was built (age
@@ -59,7 +64,7 @@ export function judgeData(data) {
   if (!at || !fixtures.length)
     return { changed: true, problems: ["data.json has no generated stamp or no fixtures."], stuck: [], noScore: [] };
   const recent = fixtures.filter(f => f.start < at - 6 * H && f.start > at - 48 * H);
-  const stuck = recent.filter(f => !DONE.has(f.status));
+  const stuck = recent.filter(f => f.status !== "final" && !SET_ASIDE.test(f.label || ""));
   const noScore = recent.filter(f => f.status === "final" && !f.score);
   const problems = [];
   if (stuck.length >= STUCK_MIN && stuck.length >= recent.length * STUCK_SHARE)
