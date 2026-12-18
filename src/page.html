@@ -22,7 +22,7 @@
   --surface-2:#F7F8FC;
   --ink:#0C1120;
   --ink-2:#2A3346;
-  --muted:#68738C;
+  --muted:#5A6580; /* 4.5:1 or better on every light ground, incl. the rail band */
   --line:#DCE2EE;
   --line-strong:#C3CBDC;
   --accent:#1F3BE0;
@@ -6466,7 +6466,8 @@ function emptyState(){
       + '<div><button class="icon-btn" id="emptyPick">Choose teams</button></div></div>';
   if(liveMode===false)
     return '<div class="empty"><b>Can\'t reach the schedule right now</b>'
-      + 'Nothing real to show, and it will not invent fixtures to fill the space. Reload once you are back online.</div>';
+      + 'Nothing real to show, and it will not invent fixtures to fill the space. Check your connection and try again.'
+      + '<div><button class="icon-btn" id="emptyRetry">Try again</button></div></div>';
   if(liveMode===null)
     return '<div class="empty"><b>Loading fixtures&hellip;</b>Fetching real schedules for your teams and followed races.</div>';
   return '<div class="empty"><b>Nothing scheduled</b>'
@@ -6729,6 +6730,15 @@ function renderRail(now, todayKey){
   count.textContent=today.length+" today";
   see.hidden=today.length<2;
   see.setAttribute("data-first-game",today.length ? String(today[0].id) : "");
+  if(!today.length && liveMode!==true){
+    /* No schedule in hand yet (still loading) or none reachable: "Nothing
+       on today" would be a claim the page cannot make. */
+    count.textContent=liveMode===false ? "Offline" : "";
+    el.innerHTML=liveMode===false
+      ? '<div class="rail-empty">Can\'t reach the schedule, so this can\'t say what\'s on today.</div>'
+      : '<div class="rail-empty">Loading today&rsquo;s games&hellip;</div>';
+    return;
+  }
   if(!today.length){
     const next=myGames().find(g=>g.start>now);
     el.innerHTML=next
@@ -7356,6 +7366,7 @@ document.getElementById("main").addEventListener("click",function(e){
   if(e.target.closest("#nextMonth")){ calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1); render(); return; }
   if(e.target.closest("#wClose")){ firstRun=false; LS.set("gdn.seen",true); render(); return; }
   if(e.target.closest("#svcHintOpen")){ openDrawer(svcDrawer); return; }
+  if(e.target.closest("#emptyRetry")){ liveMode=null; render(); refreshLive().catch(()=>{}).finally(render); return; }
   if(e.target.closest("#emptyPick")||e.target.closest("#wPick")){
     firstRun=false; LS.set("gdn.seen",true);
     openDrawer(drawer);
@@ -7581,14 +7592,23 @@ document.addEventListener("visibilitychange", ()=>{
      fixtures, the live badges and the carrier notes are all as old as
      the time spent away. This is one request on return, not a poll. */
   if(document.hidden) return;
-  if(liveMode !== false) refreshLive();
+  /* A pass that found nothing reachable is retried too: one request on
+     return is how a phone that opened with no signal recovers. */
+  refreshLive();
   if(tennisPollDue(Date.now())) refreshTennis(true);
   /* Reminders too, from what is already loaded. The refresh above runs
      them again if the schedule changed, but it may fail, and time has
      passed either way. */
   if(typeof syncAlerts === "function") syncAlerts(true);
 });
-setInterval(()=>{ if(liveMode!==false) refreshLive(); }, 15*60000);
+/* Every quarter hour, including after a failed pass: a server-side outage
+   that ends while the device stays online fires no "online" event, so
+   without this a tab left in view stayed on "Can't reach the schedule". */
+setInterval(()=>{ refreshLive(); }, 15*60000);
+/* The connection coming back is the moment to try again, whatever the
+   last pass found; without this a page that started offline stayed on
+   "Can't reach the schedule" until it was reloaded by hand. */
+window.addEventListener("online", ()=>{ refreshLive(); });
 setInterval(()=>{
   if(document.hidden) return;
   if(tennisPollDue(Date.now())) refreshTennis();

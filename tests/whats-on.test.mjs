@@ -108,3 +108,11 @@ test("tapping a matchup switches to the list and highlights its row", () => {
   assert.match(body, /hiddenComps\.delete/,
     "a personal event hidden from the full schedule must be revealed before the jump");
 });
+
+test("the rail does not say 'Nothing on today' before it has a schedule", () => {
+  const at = SRC.indexOf("function renderRail");
+  const body = SRC.slice(at, SRC.indexOf("function railCard", at));
+  const guard = body.indexOf("liveMode!==true"), claim = body.indexOf("Nothing on today");
+  assert.ok(guard > 0 && guard < claim, "loading and unreachable are handled before the empty-day line");
+  assert.match(body, /Can\\'t reach the schedule/);
+});
