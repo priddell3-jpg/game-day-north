@@ -17,6 +17,10 @@ import { TABLE_SOURCES, anythingPlayed, isCurrentSeason, tableProblem } from "..
 
 const SRC = readFileSync(new URL("../src/page.html", import.meta.url), "utf8");
 const FILE = JSON.parse(readFileSync(new URL("../data.json", import.meta.url), "utf8"));
+/* The two MLB checks below need a file written while baseball has
+   tables, which the live file does not carry between November and
+   March. A trimmed copy of the October 2026 file is their known answer. */
+const IN_SEASON = JSON.parse(readFileSync(new URL("./fixtures/data-2026-10-19.json", import.meta.url), "utf8"));
 
 /* ================= the build side ================= */
 
@@ -85,13 +89,13 @@ test("last season's completed table is refused, however complete it looks", () =
   assert.equal(isCurrentSeason({season:2026}, new Set([2026, 2027])), true);
 });
 
-test("the committed file carries tables, and they are not the Race groups", () => {
-  assert.ok(Array.isArray(FILE.tables) && FILE.tables.length, "data.json must carry tables");
-  assert.ok(Array.isArray(FILE.standings), "and standings, still separately");
+test("a file written in season carries tables, and they are not the Race groups", () => {
+  assert.ok(Array.isArray(IN_SEASON.tables) && IN_SEASON.tables.length, "data.json must carry tables");
+  assert.ok(Array.isArray(IN_SEASON.standings), "and standings, still separately");
   /* The two are written from different source lists and must not have
      been quietly collapsed into one. */
-  const raceMlb = FILE.standings.filter(g => g.comp === "MLB");
-  const tableMlb = FILE.tables.filter(g => g.comp === "MLB");
+  const raceMlb = IN_SEASON.standings.filter(g => g.comp === "MLB");
+  const tableMlb = IN_SEASON.tables.filter(g => g.comp === "MLB");
   assert.ok(raceMlb.length && tableMlb.length);
   assert.notDeepEqual(raceMlb.map(g => g.group).sort(), tableMlb.map(g => g.group).sort());
 });
@@ -101,9 +105,9 @@ test("a club the race view leaves out is in the tables — the case this feature
      leaders per league. Every division leader is therefore missing from
      it, which is six of the most followed clubs in the sport. */
   const inRace = new Set();
-  for(const g of FILE.standings) if(g.comp === "MLB") for(const r of g.rows) if(r.id) inRace.add(r.id);
+  for(const g of IN_SEASON.standings) if(g.comp === "MLB") for(const r of g.rows) if(r.id) inRace.add(r.id);
   const leaders = [];
-  for(const g of FILE.tables) if(g.comp === "MLB")
+  for(const g of IN_SEASON.tables) if(g.comp === "MLB")
     for(const r of g.rows) if(r.id && r.pos === 1) leaders.push(r.id);
   assert.ok(leaders.length >= 6, "one leader per division, got " + leaders.length);
   for(const id of leaders)
