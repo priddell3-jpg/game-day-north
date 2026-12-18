@@ -17,3 +17,5 @@ test-output/
 *.pfx
 build/
 ExportOptions.plist
+.build/
+.swiftpm/
