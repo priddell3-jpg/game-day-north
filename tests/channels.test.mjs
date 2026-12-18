@@ -29,10 +29,10 @@ const KNOWN = [
    g:game("NHL", Date.UTC(2026,11,18,0,30), "nj", "tor-nhl"), carriers:["Sportsnet Ontario","Sportsnet+"], confidence:"expected"},
   {what:"Canucks at Ducks, Wed 16 Dec 9:00 PM ET: Prime Video's Wednesday exclusive",
    g:game("NHL", Date.UTC(2026,11,17,2,0), "ana", "van-nhl"), carriers:["Prime Video"], confidence:"confirmed"},
-  {what:"Lightning at Maple Leafs, Sat 19 Dec 7:00 PM ET: Sportsnet's Saturday national window",
-   g:game("NHL", Date.UTC(2026,11,20,0,0), "tor-nhl", "tb-nhl"), carriers:["Sportsnet","Sportsnet+"], confidence:"confirmed"},
-  {what:"Warriors at Raptors, Fri 18 Dec: the Raptors row names both networks",
-   g:game("NBA", Date.UTC(2026,11,19,0,0), "tor-nba", "gsw"), carriers:["TSN","Sportsnet"], confidence:"confirmed"},
+  {what:"Lightning at Maple Leafs, Sat 19 Dec 7:00 PM ET: NHL's published list puts it on Sportsnet Ontario and Pacific, not national Sportsnet",
+   g:game("NHL", Date.UTC(2026,11,20,0,0), "tor-nhl", "tb-nhl"), carriers:["Sportsnet Ontario","Sportsnet Pacific","Sportsnet+"], confidence:"confirmed"},
+  {what:"Warriors at Raptors, Fri 18 Dec: not on TSN's published Raptors list, so Sportsnet's half, inferred",
+   g:game("NBA", Date.UTC(2026,11,19,0,0), "tor-nba", "gsw"), carriers:["Sportsnet","Sportsnet+"], confidence:"expected"},
   {what:"Spurs at Liverpool, Sat 19 Dec: Premier League on Fubo",
    g:game("EPL", Date.UTC(2026,11,19,17,30), "liv", "tot"), carriers:["Fubo Canada"], confidence:"confirmed"}
 ];
