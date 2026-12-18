@@ -1,0 +1,30 @@
+name: Feed watch drill
+
+# Proves the feed watch's alert reaches the owner: opens the feed-down
+# issue on purpose, saying in its first line that it is a drill. The
+# pacer's next feed check (within 15 minutes) finds nothing wrong and
+# closes it. Its own workflow, not an input on the pacer, because a
+# manual pacer run waits behind the one already running (one pacer at a
+# time) and is usually replaced before it starts.
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Open the drill alert
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FEED_WATCH_DRILL: "true"
+        run: node scripts/feed-watch.mjs

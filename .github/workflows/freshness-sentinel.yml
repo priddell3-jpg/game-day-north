@@ -198,6 +198,9 @@ jobs:
               "a dozen calls to an undocumented API instead of one call to this repo, and",
               "any fixture outside the committed window is simply absent.",
               "",
+              "What to do, and who does it: docs/FEED-RUNBOOK.md, section not-deployed",
+              "(or refresh-not-running if Refresh fixtures has no recent runs).",
+              "",
               "Worth checking, in order: whether **Refresh fixtures** still has runs on its",
               "`schedule` trigger in the Actions tab, whether Actions is disabled or out of",
               "minutes for this repository, and whether the last run pushed or was rejected.",
@@ -217,7 +220,14 @@ jobs:
             gh issue edit "$number" --title "$(cat title.txt)" --body-file body.md
             echo "Updated #$number"
           else
+            # Assigned to the owner so GitHub notifies them; an unassigned
+            # issue opened by a bot can sit unseen (#60 stayed open nine days).
+            # If the owner cannot be assigned (an organisation, say), GitHub
+            # refuses the whole issue, so try again without: an unassigned
+            # alert beats none.
             url=$(gh issue create --title "$(cat title.txt)" \
+                    --label "$LABEL" --assignee "${GITHUB_REPOSITORY_OWNER}" --body-file body.md) \
+              || url=$(gh issue create --title "$(cat title.txt)" \
                     --label "$LABEL" --body-file body.md)
             number="${url##*/}"
             echo "Opened #$number"

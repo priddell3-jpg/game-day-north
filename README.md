@@ -590,6 +590,42 @@ with `{"ref":"main","inputs":{"mode":"today"}}` and a fine-grained token
 limited to **Actions: read and write**) works too, if the pacer is ever not
 wanted.
 
+**Watching the feed (December 2026).** Is It On? stays on ESPN's free,
+undocumented feed, so the job is to notice fast when it stops or changes.
+Three layers, all inside GitHub, no cost:
+
+1. **The build refuses bad data** (already here): a league missing or
+   thinned, or a day that cannot be fetched, fails the run and the last
+   good `data.json` stays published.
+2. **The feed watch** (`scripts/feed-watch.mjs`, judged by
+   `scripts/lib/feed-health.mjs`), run by the refresh pacer every 15
+   minutes. It opens one issue labelled `feed-down`, **assigned to the
+   owner so GitHub emails them**, when three refreshes in a row fail or
+   none has succeeded for four hours ("the refresh is failing"), or when
+   the committed data stops looking right: three or more games (and a fifth
+   of them) that started 6 to 48 hours ago still not final, or three
+   finals with no score ("the data has stopped looking right"). The issue
+   quotes what the failed run printed before it stopped, is rewritten on
+   every check, and closes itself on recovery. Replayed against the real
+   run history it would have fired about 16:00 UTC on 15 September (the
+   sentinel fired at 19:11) and on the first day of November's outage
+   (below), which the sentinel reported without a reason for nine days.
+   To see it work end to end, run "Feed watch drill" by hand in the
+   Actions tab: the issue says it is a drill, and the pacer's next check
+   closes it within 15 minutes.
+3. **The freshness sentinel** (below), now started every hour by the
+   pacer, so it no longer waits on GitHub's cron. It asks the deployed site
+   rather than the repository, so it also catches a refresh that commits
+   but never deploys. Its issues are now assigned to the owner too.
+
+What to do when one fires: [docs/FEED-RUNBOOK.md](docs/FEED-RUNBOOK.md),
+one section per kind of failure, with who does each fix and which need
+Pat's yes. Each `feed-down` issue names its likely cause and links there.
+
+Visitors meanwhile: the page keeps showing the last good file, asks ESPN
+directly for anything in progress once the file is 90 minutes old, and says
+"Showing an older schedule" after 12 hours.
+
 Outages, in order, with what held and what did not.
 
 - **15–16 September 2026 — ESPN began refusing ranged scoreboard requests.**
@@ -614,6 +650,14 @@ Outages, in order, with what held and what did not.
   as the handled condition it has become and fails only on silent
   truncation, and the sentinel threshold moved from seven hours to eleven
   because the same scheduler drift had already false-alarmed four times.
+
+- **6–15 November 2026 — MLB's off-season emptied its scoreboard.** The
+  collapse guard read MLB going from 20 fixtures to 0 as an outage and
+  failed every refresh for nine and a half days (30 runs). **The publish
+  guard held** and visitors read the 5 November file. The sentinel's #60
+  was open the whole time, but unassigned and saying only that the file
+  was old, it sat until the 15th. This is why the feed watch quotes the failed
+  run's own words and assigns its issue.
 
 ### Debt: the cycling calendar was typed by hand
 
