@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 
 /* The app is one HTML file by design — no bundler, no modules, nothing to
    import. To test its logic without changing that, pull the named
@@ -9,37 +7,7 @@ import { createRequire } from "node:module";
 /* The manifest is inlined here exactly as build.js inlines it, so these
    tests evaluate the page that ships rather than one whose manifest is
    still the empty placeholder. */
-const require_ = createRequire(import.meta.url);
-const { inlineManifest, inlineRights } = require_("../../scripts/lib/inline.cjs");
-const SRC = inlineRights(inlineManifest(
-  readFileSync(new URL("../../src/page.html", import.meta.url), "utf8"),
-  readFileSync(new URL("../../data/teams.json", import.meta.url), "utf8")),
-  readFileSync(new URL("../../data/rights.json", import.meta.url), "utf8"));
-
-function declarationOf(name){
-  // [async] function NAME(...) { ... }  — closing brace at column 0
-  const fn = new RegExp("^(?:async )?function " + name + "\\(", "m").exec(SRC);
-  if(fn){
-    const start = fn.index;
-    const end = SRC.indexOf("\n}", start);
-    if(end < 0) throw new Error("unterminated function " + name);
-    return SRC.slice(start, end + 2);
-  }
-  /* const NAME = ...;  — may span lines, so scan to the semicolon that
-     closes it rather than assuming one line. */
-  const c = new RegExp("^const " + name + "\\s*=", "m").exec(SRC);
-  if(c){
-    let depth = 0;
-    for(let i = c.index; i < SRC.length; i++){
-      const ch = SRC[i];
-      if(ch === "{" || ch === "[" || ch === "(") depth++;
-      else if(ch === "}" || ch === "]" || ch === ")") depth--;
-      else if(ch === ";" && depth === 0) return SRC.slice(c.index, i + 1);
-    }
-    throw new Error("unterminated declaration " + name);
-  }
-  throw new Error("could not find a declaration for " + name);
-}
+import { PAGE_SOURCE as SRC, declarationOf } from "../../scripts/lib/page-code.mjs";
 
 /** Evaluate the named page declarations and hand them back.
     `preamble` supplies whatever they close over. */
@@ -85,7 +53,7 @@ export function loadFromPage(names, preamble = ""){
        declares for itself. */
     .filter(n => !names.includes(n) && !new RegExp("\\b(?:const|let|var|function)\\s+" + n + "\\b").test(preamble));
   const wanted = [...base, ...names.filter(n => n !== "TEAM_MANIFEST")];
-  const body = wanted.map(declarationOf).join("\n\n");
+  const body = wanted.map(n => declarationOf(n)).join("\n\n");
   const factory = new Function(preamble + "\n" + MANIFEST_DECL + "\n" + body
     + "\nreturn {" + names.join(",") + "};");
   return factory();

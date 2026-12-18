@@ -47,6 +47,7 @@ import { normalizeTennis, normalizeRankings, KEEP_COMPLETED_DAYS as TENNIS_BACK_
          HORIZON_DAYS as TENNIS_FORWARD_DAYS } from "./lib/tennis.mjs";
 import { readRights, rightsProblems } from "./lib/rights.cjs";
 import { TEAM_LOGOS, logoPath } from "./lib/logos.mjs";
+import { stampChannels } from "./lib/channels.mjs";
 
 /* Every club this build knows about, and every name each answers to.
    One committed file, shared with the page, so the two cannot drift —
@@ -1531,6 +1532,25 @@ if(rightsIssues.length){
   rightsOut = (previous && previous.rights) || null;
 }
 
+/* Which rule carries each game, worked out here once with the page's own
+   engine (lib/channels.mjs), so a reader of this file (the native iPhone
+   app first) needs no rules engine of its own. Each fixture, rugby match
+   and tennis match gets `rightsRule`, an index into `rights.rules` below,
+   or -1 when no rule covers it. Never fatal, like the rights themselves:
+   if the lookup fails, no game carries the field and the page carries on
+   working it out for itself. */
+let rightsUncovered = null, rightsLookupError = "";
+if(rightsOut){
+  try{
+    rightsUncovered = stampChannels(rightsOut, {fixtures, rugby: rugbyOut, tennis: tennisOut});
+  }catch(e){
+    rightsLookupError = String(e && e.message || e);
+    console.error("Channel lookup failed; publishing without rightsRule: " + rightsLookupError);
+    for(const row of [...fixtures, ...rugbyOut, ...((tennisOut && tennisOut.matches) || [])])
+      if(row) delete row.rightsRule;
+  }
+}
+
 /* Don't rewrite the file just to move a timestamp. The build stamps
    `generated`, which differs on every run, so writing unconditionally
    meant a commit and a site rebuild every time — including all through
@@ -1621,7 +1641,10 @@ const out = {
             wikiRequests: wikiCalls,
             /* Problems that kept this run's data/rights.json out of the
                file. Zero means `rights` below is the committed table. */
-            rightsProblems: rightsIssues.length },
+            rightsProblems: rightsIssues.length,
+            /* Games no rights rule covers, by competition, and why the
+               lookup did not run if it did not. null = not attempted. */
+            rightsUncovered, rightsLookupError },
   fixtures,
   cycling: cyclingOut,
   /* The season's races, read from Wikipedia. The page prefers these to
