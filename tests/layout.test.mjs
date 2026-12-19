@@ -212,8 +212,8 @@ test("calendar cells and events keep their shrink guarantees", () => {
 
 /* A phone's calendar cell is about 45px wide. One line of "TOR @ VAN"
    was cut to "TO…" there, so the matchup is written as two pieces that
-   stack on a phone. Measured in a browser at 390px and 320px: no piece
-   is cut for any three- or four-letter code in the December 2026 data. */
+   stack on a phone. A piece wider than the cell wraps and is never cut:
+   at 320px "@ COMO" needs 38px of the 37px there, so it takes two lines. */
 test("a calendar matchup is written as two pieces", () => {
   const { calPair } = loadFromPage(["calPair"]);
   assert.equal(calPair("TOR", " @ ", "VAN"), '<span class="p">TOR</span> <span class="p">@ VAN</span>');
