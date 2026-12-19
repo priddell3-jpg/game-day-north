@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Which of your teams are playing, and which Canadian service each game is on.">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9Z7nOIgeHmIaVRzUvDhXQc+FK8rrKcjF//P50bKlYvY='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data: https://a.espncdn.com; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZlEPmAq2MxG2WKOr5+OElGL60vF5OhHWObDT42LSHeM='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data: https://a.espncdn.com; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
 <meta property="og:title" content="Is It On?">
 <meta property="og:description" content="Multi-team game tracker for Canada — fixtures, where to watch, and scores you can hide.">
 </head>
@@ -638,12 +638,25 @@ main{padding:22px 0 80px}
 .tool-panel .results-in{padding:14px 12px 2px}
 .tool-panel .races-in{padding:12px}
 .tool-empty{padding:15px;font-size:12.5px;color:var(--muted)}
+.news-in{padding:4px 12px 10px}
+.news-list{list-style:none;margin:0;padding:0}
+.news-item{display:flex;flex-direction:column;gap:3px;padding:10px 0;border-bottom:1px solid var(--line);min-width:0}
+.news-head{font-size:13.5px;font-weight:700;line-height:1.35;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+a.news-head:hover{color:var(--accent);text-decoration:underline}
+.news-item.held .news-head{font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.news-meta{font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--muted);overflow-wrap:anywhere}
+.news-meta b{color:var(--ink-2);font-weight:600}
+.news-note{padding-top:10px;font-size:11.5px;color:var(--muted)}
 .home-race-select{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 0;scrollbar-width:none}
 .home-race-select::-webkit-scrollbar{display:none}
 .home-race-option{flex:none;max-width:230px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:11px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-race-option[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 @media (max-width:519px){
   .home-tools{margin-top:10px;margin-bottom:16px}
+  /* Four controls do not fit one row on a phone: two rows of two. */
+  .tool-strip.many{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tool-strip.many .tool-btn:nth-child(2n){border-right:none}
+  .tool-strip.many .tool-btn:nth-child(n+3){border-top:1px solid var(--line)}
   .tool-btn{min-height:50px;padding:7px 6px}
   .tool-label{font-size:10.5px}
   .tool-state{font-size:8px}
@@ -8018,6 +8031,11 @@ let rightsOpen = false, filtersOpen = false;
    that key is not a value this build wrote. */
 const RESULTS_OPEN_KEY = "gdn.results.open";
 let resultsOpen = LS.get(RESULTS_OPEN_KEY, false) === true;
+/* Team news starts closed on every visit and asks for nothing until it
+   is opened, so someone who never opens it costs ESPN and the news
+   function no requests at all. */
+let newsOpen = false;
+const newsStore = new Map();   // team id -> {asked, loading, failed, at, items}
 /* Whether to show the whole draw instead of the top of it.
 
    This has to exist, and not only as a convenience. The top-of-the-draw
@@ -10598,6 +10616,149 @@ function emptyState(){
       + '<div><button class="icon-btn" id="emptyPick">Change teams</button></div></div>';
 }
 
+/* ---------- team news ----------
+   Headlines for the followed clubs, from the cached news function
+   (api/news.mjs), which reads ESPN's per-team feed. The rule is the one
+   the function keeps: nothing is written here. A row is ESPN's own
+   headline, byline and time, and it opens the story on ESPN.
+
+   NEWS_COMPS mirrors NEWS_PATHS in scripts/lib/news.mjs; a test fails if
+   the two drift. National teams have no per-team feed. */
+const NEWS_COMPS = ["NHL","NBA","NFL","MLB","MLS","EPL","LALIGA","SERIEA","BUNDES","LIGUE1"];
+const NEWS_TEAMS_MAX = 12;          // most teams asked for at once
+const NEWS_SHOWN = 20;              // rows in the panel
+const NEWS_FRESH_MS = 30*60000;     // the function caches for thirty minutes
+const NEWS_RETRY_MS = 60000;        // and remembers a failure for one
+const NEWS_KINDS = {story:"", preview:"Preview", recap:"Recap", video:"Video"};
+function newsTeams(){
+  return TEAM_MANIFEST.teams.filter(t => selected.has(t.id) && NEWS_COMPS.indexOf(t.comp) >= 0
+    && /^[a-z0-9-]{1,40}$/.test(t.id) && /^\d{1,9}$/.test(String(t.espn || ""))).slice(0, NEWS_TEAMS_MAX);
+}
+function newsUrl(id){
+  const native = typeof window!=="undefined" && window.GDNNative && window.GDNNative.isNative;
+  const base = native ? window.GDNNative.webUrl : location.origin + "/";
+  /* Exactly "?team=<id>": the function refuses any other spelling, so
+     each team stays one shared cache entry. */
+  return new URL("api/news", base).href + "?team=" + id;
+}
+/* The function already keeps only ESPN links. Checked again here because
+   this is what goes into an href: https, on ESPN, or it is not a link. */
+function newsLink(href){
+  if(typeof href !== "string" || href.length > 600) return "";
+  let u;
+  try{ u = new URL(href); }catch(e){ return ""; }
+  if(u.protocol !== "https:" || u.username || u.password || u.port) return "";
+  const h = u.hostname.toLowerCase();
+  return (h === "espn.com" || h.endsWith(".espn.com") || h === "espn.co.uk" || h.endsWith(".espn.co.uk")) ? u.href : "";
+}
+/* One answer from the function, reduced to rows the page will draw, or
+   null when it is not an answer for this team. A row missing its
+   headline, link or time is left out rather than repaired. */
+function cleanNews(r, id){
+  if(!r || typeof r !== "object" || Array.isArray(r) || r.team !== id || !Array.isArray(r.items)) return null;
+  const out = [];
+  for(const it of r.items.slice(0, 50)){
+    if(!it || typeof it !== "object") continue;
+    const headline = typeof it.headline === "string" ? it.headline.replace(/\s+/g, " ").trim().slice(0, 300) : "";
+    const url = newsLink(it.url);
+    const at = Date.parse(it.published);
+    if(!headline || !url || !Number.isFinite(at)) continue;
+    out.push({team:id, key:String(it.id || url).slice(0, 600), headline, url, at,
+      byline: typeof it.byline === "string" ? it.byline.replace(/\s+/g, " ").trim().slice(0, 120) : "",
+      kind: Object.prototype.hasOwnProperty.call(NEWS_KINDS, it.kind) ? it.kind : "story"});
+  }
+  return out;
+}
+/* Every followed team's rows as one list, newest first. A story about a
+   game between two followed teams arrives once from each; it is shown
+   once. */
+function newsFeed(lists, max){
+  const seen = new Set(), all = [];
+  lists.forEach(items => (items || []).forEach(it => {
+    if(seen.has(it.url)) return;
+    seen.add(it.url); all.push(it);
+  }));
+  return all.sort((a, b) => b.at - a.at).slice(0, max);
+}
+/* A recap names the final score in its headline and a highlights clip
+   shows it. With scores off, both wait behind the same Reveal the
+   scores do. */
+function newsHeld(it, scoresOn, shown){
+  return !scoresOn && (it.kind === "recap" || it.kind === "video") && !shown.has("news:" + it.key);
+}
+function newsWhen(at, now){
+  const m = Math.max(0, Math.round((now - at) / 60000));
+  if(m < 1) return "just now";
+  if(m < 60) return m + " min ago";
+  if(m < 24*60) return Math.round(m / 60) + " h ago";
+  return new Date(at).toLocaleDateString(undefined, {month:"short", day:"numeric"});
+}
+function loadNews(force){
+  const now = Date.now();
+  const due = newsTeams().filter(t => {
+    const s = newsStore.get(t.id);
+    if(!s) return true;
+    if(s.loading) return false;
+    return now - s.asked >= (s.failed ? NEWS_RETRY_MS : force ? 0 : NEWS_FRESH_MS);
+  });
+  if(!due.length) return Promise.resolve(0);
+  due.forEach(t => {
+    const s = newsStore.get(t.id) || {items:null, at:0};
+    newsStore.set(t.id, Object.assign(s, {asked:now, loading:true}));
+  });
+  render();
+  return Promise.all(due.map(async t => {
+    const s = newsStore.get(t.id);
+    try{
+      const items = cleanNews(await jget(newsUrl(t.id), 12000), t.id);
+      if(!items) throw new Error("Invalid news response");
+      s.items = items; s.at = Date.now(); s.failed = false;
+    }catch(e){
+      /* Whatever was read earlier stays on screen; only the note changes. */
+      s.failed = true;
+    }
+    s.loading = false;
+  })).then(() => { render(); return due.length; });
+}
+function homeNewsState(){
+  const teams = newsTeams();
+  if(!teams.length) return null;
+  const stores = teams.map(t => newsStore.get(t.id)).filter(Boolean);
+  const n = newsFeed(stores.map(s => s.items), NEWS_SHOWN).length;
+  return {teams, text: n ? n + (n === 1 ? " story" : " stories")
+    : stores.some(s => s.loading) ? "Loading\u2026" : "From ESPN"};
+}
+function renderNews(now){
+  const teams = newsTeams();
+  const stores = teams.map(t => newsStore.get(t.id)).filter(Boolean);
+  const rows = newsFeed(stores.map(s => s.items), NEWS_SHOWN);
+  const loading = stores.some(s => s.loading) || stores.length < teams.length;
+  const failed = teams.filter(t => { const s = newsStore.get(t.id); return s && s.failed && !s.loading; });
+  const retry = ' <button type="button" class="hidden-score" id="newsRetry">Try again</button>';
+  if(!rows.length){
+    if(loading) return '<div class="tool-empty" role="status">Loading team news&hellip;</div>';
+    if(failed.length) return '<div class="tool-empty" role="status">Team news could not be loaded.'+retry+'</div>';
+    return '<div class="tool-empty">No team news from ESPN for your teams in the last 14 days.</div>';
+  }
+  const list = rows.map(it => {
+    const t = TEAMS[it.team], kind = NEWS_KINDS[it.kind];
+    const meta = '<span class="news-meta"><b>'+esc(t ? t.name : "")+'</b>'
+      + (kind ? ' &middot; '+kind : '')
+      + ' &middot; '+esc(newsWhen(it.at, now))
+      + (it.byline ? ' &middot; '+esc(it.byline) : '')+'</span>';
+    if(newsHeld(it, showScores, revealed))
+      return '<li class="news-item held"><span class="news-head">'+kind+' hidden while scores are off '
+        + '<button type="button" class="hidden-score" data-reveal="'+esc("news:"+it.key)+'">Reveal</button></span>'
+        + '<span class="news-meta"><b>'+esc(t ? t.name : "")+'</b> &middot; '+esc(newsWhen(it.at, now))+'</span></li>';
+    return '<li class="news-item"><a class="news-head" href="'+esc(it.url)+'" target="_blank" rel="noopener noreferrer"'
+      + ' data-news="'+esc(it.key)+'">'+esc(it.headline)+'</a>'+meta+'</li>';
+  }).join("");
+  const note = failed.length
+    ? '<div class="news-note" role="status">Could not load '+esc(failed.map(t => TEAMS[t.id] ? TEAMS[t.id].abbr : t.id).join(", "))+'.'+retry+'</div>' : '';
+  return '<div class="news-in"><ul class="news-list">'+list+'</ul>'+note
+    + '<div class="news-note">Headlines from ESPN. Each one opens the story on ESPN.</div></div>';
+}
+
 function homeFilterState(){
   const comps=myComps();
   if(comps.length<2) return null;
@@ -10631,26 +10792,33 @@ function homeRaceState(now){
   return {cards, text:raceShort(cards[0])+(cards.length>1 ? " \u00b7 +"+(cards.length-1) : "")};
 }
 function toggleHomeTool(kind){
-  const was = kind==="filters" ? filtersOpen : kind==="races" ? racesOpen : resultsOpen;
+  const was = kind==="filters" ? filtersOpen : kind==="races" ? racesOpen : kind==="news" ? newsOpen : resultsOpen;
   filtersOpen=kind==="filters" && !was;
   racesOpen=kind==="races" && !was;
   resultsOpen=kind==="results" && !was;
+  newsOpen=kind==="news" && !was;
   LS.set(RACES_OPEN_KEY,racesOpen);
   LS.set(RESULTS_OPEN_KEY,resultsOpen);
 }
 function renderHomeTools(now,todayKey){
-  const filter=homeFilterState(), race=homeRaceState(now), results=homeResultsState(now);
+  const filter=homeFilterState(), race=homeRaceState(now), results=homeResultsState(now), news=homeNewsState();
   const tools=[];
   if(filter) tools.push({kind:"filters",label:"All sports",state:filter.text,open:filtersOpen});
   if(race) tools.push({kind:"races",label:"In the Race",state:race.text,open:racesOpen});
   if(results) tools.push({kind:"results",label:"Recent results",state:results.text,open:resultsOpen});
+  if(news) tools.push({kind:"news",label:"Team news",state:news.text,open:newsOpen});
   if(!tools.length) return "";
   /* Old builds allowed results and races to be remembered open together.
      Pick one deterministically on the first render; every new press uses
      toggleHomeTool and therefore keeps the surface single-panel. */
   const open=tools.find(t=>t.kind==="filters"&&t.open)
     || tools.find(t=>t.kind==="races"&&t.open)
-    || tools.find(t=>t.kind==="results"&&t.open);
+    || tools.find(t=>t.kind==="results"&&t.open)
+    || tools.find(t=>t.kind==="news"&&t.open);
+  /* Asked for only while the panel is open. loadNews does nothing unless
+     a followed team's news is missing or over half an hour old, so the
+     redraw it ends with cannot start another round. */
+  if(open && open.kind==="news") queueMicrotask(()=>{ loadNews(); });
   const buttons=tools.map(t=>'<button class="tool-btn" data-home-tool="'+t.kind+'" aria-expanded="'+(!!open&&open.kind===t.kind)+'">'
       + '<span class="tool-label">'+t.label+'<span class="picker-chevron" aria-hidden="true"></span></span>'
       + '<span class="tool-state">'+esc(t.state)+'</span></button>').join("");
@@ -10658,10 +10826,11 @@ function renderHomeTools(now,todayKey){
   if(open){
     const inside=open.kind==="filters" ? renderFilters(true)
       : open.kind==="races" ? renderRaces(now,true)
+      : open.kind==="news" ? renderNews(now)
       : renderResults(now,todayKey,true);
     panel='<div class="tool-panel" data-tool-panel="'+open.kind+'">'+inside+'</div>';
   }
-  return '<section class="home-tools" aria-label="Schedule controls"><div class="tool-strip" style="--tool-count:'+tools.length+'">'
+  return '<section class="home-tools" aria-label="Schedule controls"><div class="tool-strip'+(tools.length>3?" many":"")+'" style="--tool-count:'+tools.length+'">'
     + buttons + '</div>' + panel + '</section>';
 }
 
@@ -11184,6 +11353,7 @@ function render(){
       : active.getAttribute("data-home-tool") ? "tool:" + active.getAttribute("data-home-tool")
       : active.getAttribute("data-race-select") ? "raceSelect:" + active.getAttribute("data-race-select")
       : active.getAttribute("data-player") ? "player:" + active.getAttribute("data-player")
+      : active.getAttribute("data-news") ? "news:" + active.getAttribute("data-news")
       : active.id ? "id:" + active.id : null)
     : null;
   /* Decided once, before anything is drawn, so every row of the board
@@ -11195,7 +11365,7 @@ function render(){
     const [kind, val] = [focusKey.slice(0, focusKey.indexOf(":")), focusKey.slice(focusKey.indexOf(":")+1)];
     const attr = {day:"data-day", alert:"data-alert", comp:"data-comp",
                   reveal:"data-reveal", race:"data-race", tool:"data-home-tool",
-                  raceSelect:"data-race-select", player:"data-player"}[kind];
+                  raceSelect:"data-race-select", player:"data-player", news:"data-news"}[kind];
     let el = null;
     try{ el = kind==="id" ? main.querySelector("#"+CSS.escape(val))
                           : main.querySelector("["+attr+'="'+CSS.escape(val)+'"]'); }catch(e){}
@@ -11453,6 +11623,7 @@ document.getElementById("main").addEventListener("click",function(e){
   const raceChoice=e.target.closest("[data-race-select]");
   if(raceChoice){ raceSelected=raceChoice.getAttribute("data-race-select"); racesOpen=true; render(); return; }
   const rev=e.target.closest("[data-reveal]"); if(rev){ revealed.add(rev.getAttribute("data-reveal")); render(); return; }
+  if(e.target.closest("#newsRetry")){ loadNews(true); return; }
   const star=e.target.closest("[data-race-star]");
   if(star){ toggleRaceFollow(star.getAttribute("data-race-star")); return; }
   const rp=e.target.closest("[data-race-pref]"); if(rp){
