@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { styleText, mediaBlock, ruleFor } from "./helpers/page.mjs";
+import { styleText, mediaBlock, ruleFor, loadFromPage } from "./helpers/page.mjs";
 
 const SRC = readFileSync(new URL("../src/page.html", import.meta.url), "utf8");
 
@@ -208,6 +208,29 @@ test("the calendar keeps columns that are allowed to shrink", () => {
 test("calendar cells and events keep their shrink guarantees", () => {
   assert.match(ruleFor(css, ".cal-cell"), /min-width\s*:\s*0/);
   assert.match(ruleFor(css, ".cal-ev"), /min-width\s*:\s*0/);
+});
+
+/* A phone's calendar cell is about 45px wide. One line of "TOR @ VAN"
+   was cut to "TO…" there, so the matchup is written as two pieces that
+   stack on a phone. Measured in a browser at 390px and 320px: no piece
+   is cut for any three- or four-letter code in the December 2026 data. */
+test("a calendar matchup is written as two pieces", () => {
+  const { calPair } = loadFromPage(["calPair"]);
+  assert.equal(calPair("TOR", " @ ", "VAN"), '<span class="p">TOR</span> <span class="p">@ VAN</span>');
+  assert.equal(calPair("CAN", " v ", "ENG"), '<span class="p">CAN</span> <span class="p">v ENG</span>');
+  const cal = SRC.slice(SRC.indexOf("function renderCalendar"), SRC.indexOf("function renderRail"));
+  assert.equal((cal.match(/calPair\(/g) || []).length, 3, "team, rugby and tennis cells all use it");
+});
+
+test("on a phone the calendar matchup wraps and each piece stays whole", () => {
+  const ev = ruleFor(mobile, ".cal-ev");
+  assert.match(ev, /display\s*:\s*block/);
+  assert.match(ev, /white-space\s*:\s*normal/);
+  const piece = ruleFor(mobile, ".cal-ev .p");
+  assert.match(piece, /display\s*:\s*inline-block/);
+  assert.match(piece, /white-space\s*:\s*nowrap/);
+  assert.match(piece, /max-width\s*:\s*100%/);
+  assert.match(ruleFor(narrow, ".cal-ev"), /font-size\s*:\s*9px/);
 });
 
 test("no rule reintroduces a fixed seven-column calendar grid", () => {
