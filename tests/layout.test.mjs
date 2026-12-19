@@ -222,13 +222,15 @@ test("a calendar matchup is written as two pieces", () => {
   assert.equal((cal.match(/calPair\(/g) || []).length, 3, "team, rugby and tennis cells all use it");
 });
 
-test("on a phone the calendar matchup wraps and each piece stays whole", () => {
+test("on a phone the calendar matchup wraps and no piece is cut", () => {
   const ev = ruleFor(mobile, ".cal-ev");
   assert.match(ev, /display\s*:\s*block/);
   assert.match(ev, /white-space\s*:\s*normal/);
   const piece = ruleFor(mobile, ".cal-ev .p");
   assert.match(piece, /display\s*:\s*inline-block/);
-  assert.match(piece, /white-space\s*:\s*nowrap/);
+  /* Never cut: a long tennis surname wraps inside the cell. */
+  assert.match(piece, /overflow-wrap\s*:\s*anywhere/);
+  assert.doesNotMatch(piece, /nowrap|ellipsis|overflow\s*:\s*hidden/);
   assert.match(piece, /max-width\s*:\s*100%/);
   assert.match(ruleFor(narrow, ".cal-ev"), /font-size\s*:\s*9px/);
 });

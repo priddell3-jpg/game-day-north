@@ -539,7 +539,9 @@ main{padding:22px 0 80px}
   .cal-ev{display:block;white-space:normal;overflow-wrap:anywhere;font-size:10px;line-height:1.3;letter-spacing:-.1px}
   .cal-ev i{display:inline-block;margin-right:3px;vertical-align:1px}
   .cal-ev .mu{overflow:visible}
-  .cal-ev .p{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+  /* A piece stays whole when it fits, which every team code does. A long
+     tennis surname wraps inside the cell instead of being cut. */
+  .cal-ev .p{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
   .cal-ev .tm{display:none}
   .rail-head{padding-top:7px;padding-bottom:5px}
   .rail-in{min-height:0}
