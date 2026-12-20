@@ -519,7 +519,17 @@ main{padding:22px 0 80px}
   .tennis-game .sets{justify-content:flex-start}
   .event-game .g-score{align-items:flex-start;text-align:left;width:100%}
   .event-game .podium{width:100%;text-align:left;line-height:1.65}
-  .cal-cell{min-height:70px}
+  /* Seven columns on a phone leave each cell about 45px. One line of
+     "TOR @ VAN" does not fit and was cut to "TO…", so the matchup stacks:
+     the dot and the first team, then "@" and the second. */
+  .cal-cell{min-height:70px;padding:6px 3px}
+  .cal-num{padding-left:2px}
+  .cal-ev{display:block;white-space:normal;overflow-wrap:anywhere;font-size:10px;line-height:1.3;letter-spacing:-.1px}
+  .cal-ev i{display:inline-block;margin-right:3px;vertical-align:1px}
+  .cal-ev .mu{overflow:visible}
+  /* A piece stays whole when it fits, which every team code does. A long
+     tennis surname wraps inside the cell instead of being cut. */
+  .cal-ev .p{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
   .cal-ev .tm{display:none}
   .rail-head{padding-top:7px;padding-bottom:5px}
   .rail-in{min-height:0}
@@ -549,6 +559,9 @@ main{padding:22px 0 80px}
    unlikely. Reclaiming a few pixels of gap gives the name more room
    without narrowing the score column, which has to stay legible. */
 @media (max-width:360px){
+  /* The narrowest phones: each calendar cell is about 40px. */
+  .cal-cell{padding:6px 2px}
+  .cal-ev{font-size:9px;letter-spacing:-.2px}
   .topbar-in{gap:4px}
   .brand-name{font-size:14.5px}
   .app-menu-toggle{gap:6px;padding-left:0;padding-right:1px}
@@ -6742,6 +6755,13 @@ function renderList(now, todayKey){
 }
 
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+/* A calendar matchup in two pieces, "TOR" and "@ VAN". On a wide screen
+   they sit on one line as before. A phone's cell is about 45px wide, where
+   the one line was cut to "TO…"; there each piece gets its own line, so
+   both teams can be read. Both arguments arrive already escaped. */
+function calPair(first, sep, second){
+  return '<span class="p">'+first+'</span> <span class="p">'+sep.trim()+' '+second+'</span>';
+}
 function renderCalendar(now, todayKey){
   const y=calMonth.getFullYear(), m=calMonth.getMonth();
   const gridStart=new Date(y,m,1-new Date(y,m,1).getDay());
@@ -6757,7 +6777,7 @@ function renderCalendar(now, todayKey){
     let evs=gs.slice(0,3).map(g=>{
       if(g.event){
         return '<span class="cal-ev"><i style="background:'+COMPS[g.comp].color+'"></i>'
-          + esc(g.race) + '<span class="tm">'+esc((g.stage||"").replace(/^Stage /,"St "))+'</span></span>';
+          + '<span class="mu">' + esc(g.race) + '</span><span class="tm">'+esc((g.stage||"").replace(/^Stage /,"St "))+'</span></span>';
       }
       if(g.tennis){
         /* Surnames, not abbreviations: a player has no three-letter code,
@@ -6765,7 +6785,7 @@ function renderCalendar(now, todayKey){
         const m=g.match, st=TENNIS_STATE[m.status]||TENNIS_STATE.unknown;
         const last=p=>p.tbd ? "TBD" : (p.short || p.name).replace(/^[A-Z]\.\s*/,"");
         return '<span class="cal-ev"><i style="background:'+COMPS[g.comp].color+'"></i>'
-          +'<span class="mu">'+esc(last(m.players[0])+" v "+last(m.players[1]))+'</span>'
+          +'<span class="mu">'+calPair(esc(last(m.players[0])), " v ", esc(last(m.players[1])))+'</span>'
           +'<span class="tm">'+(m.status==="live"?"LIVE":m.status==="final"?"FT"
              :st.live?esc(st.text):!m.timeKnown?"TBD":esc(fmtTime(g.start)))+'</span></span>';
       }
@@ -6778,8 +6798,8 @@ function renderCalendar(now, todayKey){
          home. Same two abbreviations, opposite order, so the separator
          alone would not be enough. */
       const matchup = g.rugby
-        ? esc(home.abbr) + " v " + esc(away.abbr)
-        : esc(away?away.abbr:"TBD") + " @ " + esc(home?home.abbr:"TBD");
+        ? calPair(esc(home.abbr), " v ", esc(away.abbr))
+        : calPair(esc(away?away.abbr:"TBD"), " @ ", esc(home?home.abbr:"TBD"));
       const ru = g.ru ? g.ru.state : null;
       const starred = g.rugby && (isStarred(g.home) || isStarred(g.away));
       return '<span class="cal-ev'+(starred?" starred":"")+'"><i style="background:'+COMPS[g.comp].color+'"></i>'
