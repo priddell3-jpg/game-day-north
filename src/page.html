@@ -6574,12 +6574,15 @@ function cleanNews(r, id){
 }
 /* Every followed team's rows as one list, newest first. A story about a
    game between two followed teams arrives once from each; it is shown
-   once. */
+   once, and remembers every team it came from, so it is held back when
+   any of them has a hidden result. */
 function newsFeed(lists, max){
-  const seen = new Set(), all = [];
+  const seen = new Map(), all = [];
   lists.forEach(items => (items || []).forEach(it => {
-    if(seen.has(it.url)) return;
-    seen.add(it.url); all.push(it);
+    const first = seen.get(it.url);
+    if(first){ if(first.teams.indexOf(it.team) < 0) first.teams.push(it.team); return; }
+    const row = Object.assign({}, it, {teams:[it.team]});
+    seen.set(it.url, row); all.push(row);
   }));
   return all.sort((a, b) => b.at - a.at).slice(0, max);
 }
@@ -6602,7 +6605,9 @@ function newsSpoilFrom(now){
   if(showScores) return out;
   const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
   const from = midnight.getTime() - RESULTS_DAYS * DAY;
-  for(const g of myGames()){
+  /* Every followed game, including one in a competition hidden through
+     All sports: hiding its fixtures is not a wish to be told its result. */
+  for(const g of GAMES.filter(isMine)){
     if(g.start < from || g.start > now) continue;
     if(g.tennis || g.event || g.rugby || revealed.has(g.id)) continue;
     [g.home, g.away].forEach(t => {
@@ -6687,7 +6692,8 @@ function renderNews(now){
       + (kind ? ' &middot; '+kind : '')
       + ' &middot; '+esc(newsWhen(it.at, now))
       + (it.byline ? ' &middot; '+esc(it.byline) : '')+'</span>';
-    if(newsHeld(it, showScores, revealed, spoilFrom.has(it.team) ? spoilFrom.get(it.team) : null))
+    const starts = it.teams.filter(id => spoilFrom.has(id)).map(id => spoilFrom.get(id));
+    if(newsHeld(it, showScores, revealed, starts.length ? Math.min.apply(null, starts) : null))
       return '<li class="news-item held"><span class="news-head">'+(kind || "Story")+' hidden while scores are off '
         + '<button type="button" class="hidden-score" data-reveal="'+esc("news:"+it.key)+'">Reveal</button></span>'
         + '<span class="news-meta"><b>'+esc(t ? t.name : "")+'</b> &middot; '+esc(newsWhen(it.at, now))+'</span></li>';

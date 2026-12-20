@@ -75,6 +75,23 @@ test("the list is newest first, capped, and shows a shared story once", () => {
   assert.equal(newsFeed([a, b], 2).length, 2);
 });
 
+test("a story shared by two followed teams is held when either has a hidden result", () => {
+  const row = team => ({team, key:"s", headline:"h", url:"https://www.espn.com/s", at:50, byline:"", kind:"story"});
+  const [merged] = newsFeed([[row("tor-nhl")], [row("van-nhl")]], 20);
+  assert.deepEqual(merged.teams, ["tor-nhl", "van-nhl"]);
+  assert.equal(merged.team, "tor-nhl", "labelled with the first team");
+  const at = SRC.indexOf("function renderNews");
+  const body = SRC.slice(at, SRC.indexOf("function homeFilterState", at));
+  assert.match(body, /it\.teams\.filter\(id => spoilFrom\.has\(id\)\)/, "every team the story came from is checked");
+});
+
+test("hiding a competition in All sports does not switch off its spoiler guard", () => {
+  const at = SRC.indexOf("function newsSpoilFrom");
+  const body = SRC.slice(at, SRC.indexOf("\n}", at));
+  assert.match(body, /GAMES\.filter\(isMine\)/);
+  assert.doesNotMatch(body, /myGames\(\)|hiddenComps/);
+});
+
 test("with scores off, a headline waits for Reveal when it could give a hidden result away", () => {
   const it = (kind, at) => ({key:"9", kind, at});
   const none = new Set(), GAME = 1000;
