@@ -6519,11 +6519,24 @@ const NEWS_TEAMS_MAX = 12;          // most teams asked for at once
 const NEWS_SHOWN = 20;              // rows in the panel
 const NEWS_FRESH_MS = 30*60000;     // the function caches for thirty minutes
 const NEWS_RETRY_MS = 60000;        // and remembers a failure for one
+const NEWS_RETRY_MAX_MS = 30*60000; // the wait doubles after each failure in a row, up to this
 const NEWS_KINDS = {story:"", preview:"Preview", recap:"Recap", video:"Video"};
-function newsTeams(){
+function newsFollowed(){
   return TEAM_MANIFEST.teams.filter(t => selected.has(t.id) && NEWS_COMPS.indexOf(t.comp) >= 0
-    && /^[a-z0-9-]{1,40}$/.test(t.id) && /^\d{1,9}$/.test(String(t.espn || ""))).slice(0, NEWS_TEAMS_MAX);
+    && /^[a-z0-9-]{1,40}$/.test(t.id) && /^\d{1,9}$/.test(String(t.espn || "")));
 }
+/* At most NEWS_TEAMS_MAX are asked for. Taken one competition at a time
+   in turn, so following a whole league does not push the one club
+   followed elsewhere off the end; the panel says when some are left out. */
+function newsPick(teams, max){
+  const byComp = new Map();
+  teams.forEach(t => { if(!byComp.has(t.comp)) byComp.set(t.comp, []); byComp.get(t.comp).push(t); });
+  const queues = [...byComp.values()], out = [];
+  while(out.length < max && queues.some(q => q.length))
+    for(const q of queues){ if(q.length && out.length < max) out.push(q.shift()); }
+  return out;
+}
+function newsTeams(){ return newsPick(newsFollowed(), NEWS_TEAMS_MAX); }
 function newsUrl(id){
   const native = typeof window!=="undefined" && window.GDNNative && window.GDNNative.isNative;
   const base = native ? window.GDNNative.webUrl : location.origin + "/";
@@ -6570,11 +6583,33 @@ function newsFeed(lists, max){
   }));
   return all.sort((a, b) => b.at - a.at).slice(0, max);
 }
-/* A recap names the final score in its headline and a highlights clip
-   shows it. With scores off, both wait behind the same Reveal the
-   scores do. */
-function newsHeld(it, scoresOn, shown){
-  return !scoresOn && (it.kind === "recap" || it.kind === "video") && !shown.has("news:" + it.key);
+/* With scores off, a headline must not say what the score row still
+   hides. A recap always names the result. Any other row can too ("back
+   to the final", "after overtime win"), but only once the game it talks
+   about has started, so a row waits behind Reveal when it was published
+   after the start of a game of that team whose result is still hidden.
+   `since` is that start time for the row's team, or null when the team
+   has no such game: then only recaps wait. */
+function newsHeld(it, scoresOn, shown, since){
+  if(scoresOn || shown.has("news:" + it.key)) return false;
+  return it.kind === "recap" || (since != null && it.at >= since);
+}
+/* Team id -> start of its earliest game, within the days Recent results
+   covers, that has started and whose result has not been revealed. The
+   same games spoiledTeams reads, plus any still in progress. */
+function newsSpoilFrom(now){
+  const out = new Map();
+  if(showScores) return out;
+  const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
+  const from = midnight.getTime() - RESULTS_DAYS * DAY;
+  for(const g of myGames()){
+    if(g.start < from || g.start > now) continue;
+    if(g.tennis || g.event || g.rugby || revealed.has(g.id)) continue;
+    [g.home, g.away].forEach(t => {
+      if(t && t.id && (!out.has(t.id) || g.start < out.get(t.id))) out.set(t.id, g.start);
+    });
+  }
+  return out;
 }
 function newsWhen(at, now){
   const m = Math.max(0, Math.round((now - at) / 60000));
@@ -6583,14 +6618,22 @@ function newsWhen(at, now){
   if(m < 24*60) return Math.round(m / 60) + " h ago";
   return new Date(at).toLocaleDateString(undefined, {month:"short", day:"numeric"});
 }
+/* Whether a team's news should be asked for now. `force` is the Try
+   again button: it retries what failed straight away and leaves alone
+   what loaded. A team the server has no news feed for (404) is not asked
+   again. */
+function newsDue(s, now, force){
+  if(!s) return true;
+  if(s.loading || s.none) return false;
+  if(s.failed) return force || now - s.asked >= Math.min(NEWS_RETRY_MAX_MS, NEWS_RETRY_MS * Math.pow(2, Math.max(0, (s.fails || 1) - 1)));
+  return now - s.asked >= NEWS_FRESH_MS;
+}
 function loadNews(force){
+  /* Like the page's other polls, nothing is asked for from a tab nobody
+     is looking at. */
+  if(!force && typeof document !== "undefined" && document.hidden) return Promise.resolve(0);
   const now = Date.now();
-  const due = newsTeams().filter(t => {
-    const s = newsStore.get(t.id);
-    if(!s) return true;
-    if(s.loading) return false;
-    return now - s.asked >= (s.failed ? NEWS_RETRY_MS : force ? 0 : NEWS_FRESH_MS);
-  });
+  const due = newsTeams().filter(t => newsDue(newsStore.get(t.id), now, force));
   if(!due.length) return Promise.resolve(0);
   due.forEach(t => {
     const s = newsStore.get(t.id) || {items:null, at:0};
@@ -6602,10 +6645,15 @@ function loadNews(force){
     try{
       const items = cleanNews(await jget(newsUrl(t.id), 12000), t.id);
       if(!items) throw new Error("Invalid news response");
-      s.items = items; s.at = Date.now(); s.failed = false;
+      s.items = items; s.at = Date.now(); s.failed = false; s.fails = 0;
     }catch(e){
-      /* Whatever was read earlier stays on screen; only the note changes. */
-      s.failed = true;
+      /* A 404 is an answer: no news feed for this team, or no news
+         function on this site at all (a static copy of the page). Asking
+         again would get the same answer. Anything else may pass, so
+         whatever was read earlier stays on screen and it is retried,
+         waiting twice as long after each failure in a row. */
+      if(/^HTTP 404\b/.test(e && e.message || "")){ s.none = true; s.failed = false; }
+      else { s.failed = true; s.fails = (s.fails || 0) + 1; }
     }
     s.loading = false;
   })).then(() => { render(); return due.length; });
@@ -6624,10 +6672,13 @@ function renderNews(now){
   const rows = newsFeed(stores.map(s => s.items), NEWS_SHOWN);
   const loading = stores.some(s => s.loading) || stores.length < teams.length;
   const failed = teams.filter(t => { const s = newsStore.get(t.id); return s && s.failed && !s.loading; });
+  const followed = newsFollowed().length;
+  const spoilFrom = newsSpoilFrom(now);
   const retry = ' <button type="button" class="hidden-score" id="newsRetry">Try again</button>';
   if(!rows.length){
     if(loading) return '<div class="tool-empty" role="status">Loading team news&hellip;</div>';
     if(failed.length) return '<div class="tool-empty" role="status">Team news could not be loaded.'+retry+'</div>';
+    if(stores.length && stores.every(s => s.none)) return '<div class="tool-empty">Team news is not available here.</div>';
     return '<div class="tool-empty">No team news from ESPN for your teams in the last 14 days.</div>';
   }
   const list = rows.map(it => {
@@ -6636,8 +6687,8 @@ function renderNews(now){
       + (kind ? ' &middot; '+kind : '')
       + ' &middot; '+esc(newsWhen(it.at, now))
       + (it.byline ? ' &middot; '+esc(it.byline) : '')+'</span>';
-    if(newsHeld(it, showScores, revealed))
-      return '<li class="news-item held"><span class="news-head">'+kind+' hidden while scores are off '
+    if(newsHeld(it, showScores, revealed, spoilFrom.has(it.team) ? spoilFrom.get(it.team) : null))
+      return '<li class="news-item held"><span class="news-head">'+(kind || "Story")+' hidden while scores are off '
         + '<button type="button" class="hidden-score" data-reveal="'+esc("news:"+it.key)+'">Reveal</button></span>'
         + '<span class="news-meta"><b>'+esc(t ? t.name : "")+'</b> &middot; '+esc(newsWhen(it.at, now))+'</span></li>';
     return '<li class="news-item"><a class="news-head" href="'+esc(it.url)+'" target="_blank" rel="noopener noreferrer"'
@@ -6645,7 +6696,9 @@ function renderNews(now){
   }).join("");
   const note = failed.length
     ? '<div class="news-note" role="status">Could not load '+esc(failed.map(t => TEAMS[t.id] ? TEAMS[t.id].abbr : t.id).join(", "))+'.'+retry+'</div>' : '';
-  return '<div class="news-in"><ul class="news-list">'+list+'</ul>'+note
+  const capped = followed > teams.length
+    ? '<div class="news-note">Showing news for '+teams.length+' of the '+followed+' teams you follow.</div>' : '';
+  return '<div class="news-in"><ul class="news-list">'+list+'</ul>'+note+capped
     + '<div class="news-note">Headlines from ESPN. Each one opens the story on ESPN.</div></div>';
 }
 

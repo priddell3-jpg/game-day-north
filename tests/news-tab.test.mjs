@@ -13,8 +13,9 @@ const NOW = Date.parse("2026-12-18T20:00:00Z");
 const answer = (id, espn, file) => ({team:id, source:"ESPN", fetched:new Date(NOW).toISOString(),
   items: normalizeNews(fixture(file), {espn, now:NOW}).items});
 
-const { NEWS_COMPS, newsLink, cleanNews, newsFeed, newsHeld, newsWhen } =
-  loadFromPage(["NEWS_COMPS", "NEWS_KINDS", "newsLink", "cleanNews", "newsFeed", "newsHeld", "newsWhen"]);
+const { NEWS_COMPS, newsLink, cleanNews, newsFeed, newsHeld, newsWhen, newsDue, newsPick } =
+  loadFromPage(["NEWS_COMPS", "NEWS_KINDS", "NEWS_FRESH_MS", "NEWS_RETRY_MS", "NEWS_RETRY_MAX_MS",
+    "newsLink", "cleanNews", "newsFeed", "newsHeld", "newsWhen", "newsDue", "newsPick"]);
 
 test("the page asks for news only in the competitions the function serves", () => {
   assert.deepEqual([...NEWS_COMPS].sort(), Object.keys(NEWS_PATHS).sort());
@@ -74,20 +75,83 @@ test("the list is newest first, capped, and shows a shared story once", () => {
   assert.equal(newsFeed([a, b], 2).length, 2);
 });
 
-test("with scores off, recaps and highlight clips wait for Reveal", () => {
-  const it = kind => ({key:"9", kind});
-  const none = new Set();
-  assert.equal(newsHeld(it("recap"), false, none), true);
-  assert.equal(newsHeld(it("video"), false, none), true);
-  assert.equal(newsHeld(it("story"), false, none), false);
-  assert.equal(newsHeld(it("preview"), false, none), false);
-  assert.equal(newsHeld(it("recap"), true, none), false, "scores on: nothing is held");
-  assert.equal(newsHeld(it("recap"), false, new Set(["news:9"])), false, "revealed");
+test("with scores off, a headline waits for Reveal when it could give a hidden result away", () => {
+  const it = (kind, at) => ({key:"9", kind, at});
+  const none = new Set(), GAME = 1000;
+  // A recap always names a result.
+  assert.equal(newsHeld(it("recap", 1), false, none, null), true);
+  // No game with a hidden result: stories, previews and clips are shown.
+  for(const kind of ["story", "preview", "video"]) assert.equal(newsHeld(it(kind, 5000), false, none, null), false, kind);
+  // A game has started and its result is hidden: anything published since waits,
+  // whatever its kind ("back to the final", "after overtime win").
+  for(const kind of ["story", "preview", "video"]){
+    assert.equal(newsHeld(it(kind, GAME), false, none, GAME), true, kind + " at the start");
+    assert.equal(newsHeld(it(kind, GAME + 1), false, none, GAME), true, kind + " after");
+    assert.equal(newsHeld(it(kind, GAME - 1), false, none, GAME), false, kind + " before it started");
+  }
+  assert.equal(newsHeld(it("recap", 1), true, none, GAME), false, "scores on: nothing is held");
+  assert.equal(newsHeld(it("story", GAME + 1), true, none, GAME), false, "scores on: nothing is held");
+  assert.equal(newsHeld(it("story", GAME + 1), false, new Set(["news:9"]), GAME), false, "revealed");
   const at = SRC.indexOf("function renderNews");
   const body = SRC.slice(at, SRC.indexOf("function homeFilterState", at));
   const held = body.slice(body.indexOf("if(newsHeld("), body.indexOf("return '<li class=\"news-item\"><a"));
   assert.doesNotMatch(held, /it\.headline|it\.url|it\.byline/, "a held row carries nothing from the story");
   assert.match(held, /data-reveal="'\+esc\("news:"\+it\.key\)/);
+});
+
+test("the saved feeds' result headlines are held once the game has started", () => {
+  // Whitecaps played on 13 Dec; with that result hidden, the stories that name it wait.
+  const rows = cleanNews(answer("van-mls", "9727", "news-mls-team-9727.json"), "van-mls");
+  const spoilers = rows.filter(r => /back to MLS Cup final|after loss/.test(r.headline));
+  assert.ok(spoilers.length >= 1, "the fixture has a result-bearing story");
+  const since = Math.min(...spoilers.map(r => r.at)) - 3600000;
+  spoilers.forEach(r => assert.equal(newsHeld(r, false, new Set(), since), true, r.headline));
+});
+
+test("the games that hold headlines back are the unrevealed ones that have started", () => {
+  const at = SRC.indexOf("function newsSpoilFrom");
+  const body = SRC.slice(at, SRC.indexOf("\n}", at));
+  assert.match(body, /if\(showScores\) return out;/);
+  assert.match(body, /RESULTS_DAYS \* DAY/);
+  assert.match(body, /g\.start > now\) continue/);
+  assert.match(body, /revealed\.has\(g\.id\)\) continue/);
+});
+
+test("Try again retries what failed at once and leaves alone what loaded", () => {
+  const now = 10 * 3600000;
+  assert.equal(newsDue(undefined, now, false), true, "never asked");
+  assert.equal(newsDue({asked: now, loading: true}, now, true), false, "already asking");
+  assert.equal(newsDue({asked: now - 1000, failed: true, fails: 1}, now, true), true, "Try again one second after a failure");
+  assert.equal(newsDue({asked: now - 1000, failed: true, fails: 1}, now, false), false);
+  assert.equal(newsDue({asked: now - 1000, failed: false}, now, true), false, "fresh news is not asked for again");
+  assert.equal(newsDue({asked: now - 31 * 60000, failed: false}, now, false), true, "half an hour old");
+});
+
+test("a failing feed is retried less and less often, and a 404 not at all", () => {
+  const now = 10 * 3600000, failed = (fails, agoMs) => ({asked: now - agoMs, failed: true, fails});
+  assert.equal(newsDue(failed(1, 61000), now, false), true, "1 min after the first failure");
+  assert.equal(newsDue(failed(2, 61000), now, false), false, "2 min after the second");
+  assert.equal(newsDue(failed(2, 121000), now, false), true);
+  assert.equal(newsDue(failed(4, 7 * 60000), now, false), false, "8 min after the fourth");
+  assert.equal(newsDue(failed(20, 29 * 60000), now, false), false, "never longer than half an hour");
+  assert.equal(newsDue(failed(20, 31 * 60000), now, false), true);
+  assert.equal(newsDue({asked: 0, none: true}, now, true), false, "the server said there is no feed");
+  const at = SRC.indexOf("function loadNews");
+  const body = SRC.slice(at, SRC.indexOf("function homeNewsState", at));
+  assert.match(body, /\/\^HTTP 404\\b\/\.test\(e && e\.message \|\| ""\)\)\{ s\.none = true/);
+  assert.match(body, /if\(!force && typeof document !== "undefined" && document\.hidden\) return Promise\.resolve\(0\)/,
+    "a hidden tab asks for nothing");
+});
+
+test("past twelve teams, each competition keeps a place and the panel says so", () => {
+  const nhl = Array.from({length: 14}, (_, i) => ({id: "n" + i, comp: "NHL"}));
+  const picked = newsPick([...nhl, {id: "liv", comp: "EPL"}, {id: "tor-nba", comp: "NBA"}], 12);
+  assert.equal(picked.length, 12);
+  assert.ok(picked.some(t => t.id === "liv"), "the one EPL club is not pushed off the end");
+  assert.ok(picked.some(t => t.id === "tor-nba"));
+  assert.equal(picked.filter(t => t.comp === "NHL").length, 10);
+  assert.deepEqual(newsPick(nhl.slice(0, 3), 12).map(t => t.id), ["n0", "n1", "n2"]);
+  assert.match(SRC, /Showing news for '\+teams\.length\+' of the '\+followed\+' teams you follow\./);
 });
 
 test("a story's age reads in minutes, hours, then a date", () => {
@@ -125,4 +189,11 @@ test("four controls sit two by two on a phone", () => {
   const phone = mediaBlock("(max-width:519px)");
   assert.match(ruleFor(phone, ".tool-strip.many"), /repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(ruleFor(styleText(), ".news-head"), /overflow-wrap\s*:\s*anywhere/);
+});
+
+test("the privacy policy says that Team news asks for headlines by team", () => {
+  const privacy = readFileSync(new URL("../privacy.html", import.meta.url), "utf8");
+  assert.match(privacy, /Team news/);
+  assert.match(privacy, /those requests name the clubs/);
+  assert.doesNotMatch(privacy, /Nothing you do in the app is sent to us\.</);
 });
