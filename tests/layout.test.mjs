@@ -235,6 +235,20 @@ test("on a phone the calendar matchup wraps and no piece is cut", () => {
   assert.match(ruleFor(narrow, ".cal-ev"), /font-size\s*:\s*9px/);
 });
 
+/* Issue 101: wider than a phone, the matchup and its time shared one
+   line and the matchup was cut to "TO…" on an iPad held upright (and a
+   four-letter code was cut even on a desktop). The time drops to a
+   second line when the two do not fit, and nothing is clipped. */
+test("wider than a phone, the calendar time wraps below the matchup and nothing is cut", () => {
+  const wide = mediaBlock("(min-width:761px)");
+  assert.match(ruleFor(wide, ".cal-ev"), /flex-wrap\s*:\s*wrap/);
+  const mu = ruleFor(wide, ".cal-ev .mu");
+  assert.match(mu, /overflow\s*:\s*visible/);
+  assert.match(mu, /overflow-wrap\s*:\s*anywhere/);
+  assert.doesNotMatch(mu, /ellipsis/);
+  assert.match(ruleFor(wide, ".cal-ev .tm"), /white-space\s*:\s*nowrap/);
+});
+
 test("no rule reintroduces a fixed seven-column calendar grid", () => {
   assert.doesNotMatch(css, /grid-template-columns\s*:\s*repeat\(7,\s*1fr\)/);
 });
