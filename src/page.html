@@ -536,6 +536,19 @@ main{padding:22px 0 80px}
   .rail-card{flex-basis:min(248px,76vw)}
 }
 
+/* Wider than a phone: a calendar cell is 100 to 150px wide. That holds
+   "TOR @ VAN" and its time on one line, but not a four-letter code with
+   a long time, and on an iPad held upright not even the usual pair, so
+   the matchup was cut to "TO…". The time now drops to a second line
+   when the two do not fit, and a matchup wider than the cell (long
+   tennis surnames) wraps instead of being cut. Where both fit, nothing
+   changes. */
+@media (min-width:761px){
+  .cal-ev{flex-wrap:wrap;align-items:baseline;row-gap:0;white-space:normal}
+  .cal-ev .mu{flex:0 1 auto;max-width:calc(100% - 11px);overflow:visible;overflow-wrap:anywhere}
+  .cal-ev .tm{white-space:nowrap}
+}
+
 /* ---------- v2: coverage, confidence, competitions ---------- */
 :root{ --ok:#0F7A52; --ok-soft:#E3F3EC; --warn:#9A5B00; --warn-soft:#FBF0DC; }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --ok:#4FD1A0; --ok-soft:#0E2C22; --warn:#E8B45E; --warn-soft:#2E2210; } }
