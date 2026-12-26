@@ -92,6 +92,28 @@ test("the window opens from the row, closes on Escape first, and stays current",
 test("the condensed row keeps the save button's 44px target", () => {
   const css = styleText();
   const phone = css.slice(css.lastIndexOf("Side by side on a phone"));
-  assert.match(phone, /\.game\.matchup \.bell\{align-self:center;margin:-12px -8px -12px 0\}/);
+  assert.match(css, /\.bell\{grid-area:bell;[^}]*width:44px;height:44px/, "mobile tap area");
+  assert.match(phone, /\.game\.matchup\{[^}]*position:relative/, "each row anchors its own bookmark");
+  assert.match(phone, /\.game\.matchup \.bell\{position:absolute;top:0;right:1px\}/, "long labels cannot displace the button");
+  assert.match(phone, /\.game\.matchup \.hidden-score\{min-height:44px/, "reveal remains easy to tap");
   assert.doesNotMatch(phone, /\.bell\{[^}]*(width|height):\s*(?!44)\d/);
+});
+
+test("disputed kickoff times stack below the primary time clear of the bookmark", () => {
+  const css = styleText();
+  const phone = css.slice(css.lastIndexOf("Side by side on a phone"));
+  const time = /\.game\.matchup \.g-time\{order:1;([^}]*)\}/.exec(phone)[1];
+  assert.match(time, /flex-direction:column/);
+  assert.match(time, /max-width:calc\(100% - 33px\)/, "reserve the full button area including the row gutter");
+  assert.match(time, /overflow-wrap:anywhere/);
+});
+
+test("the team row starts below the save and reveal targets on mobile", () => {
+  const css = styleText();
+  const phone = css.slice(css.lastIndexOf("Side by side on a phone"));
+  const rule = /\.game\.matchup\{display:flex;[^}]*gap:(\d+)px [^;]*;padding:(\d+)px/.exec(phone);
+  const time = /\.game\.matchup \.g-time\{order:1;[^}]*min-height:(\d+)px/.exec(phone);
+  const teams = /\.game\.matchup \.g-teams\{display:grid;[^}]*padding:(\d+)px/.exec(phone);
+  const top = Number(rule[2]) + Number(time[1]) + Number(rule[1]) + Number(teams[1]);
+  assert.ok(top >= 44 && top <= 48, "clear a full tap target without an extra band of padding");
 });

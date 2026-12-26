@@ -78,16 +78,19 @@ test("the iOS header reserves the native safe area", () => {
 
 test("the mobile header keeps its horizontal gutter while adding vertical padding", () => {
   const rule = ruleFor(mobile, ".topbar-in");
-  assert.match(rule, /padding-top\s*:\s*5px/);
-  assert.match(rule, /padding-bottom\s*:\s*5px/);
+  assert.match(rule, /padding-top\s*:\s*2px/);
+  assert.match(rule, /padding-bottom\s*:\s*2px/);
   assert.doesNotMatch(rule, /padding\s*:\s*10px\s+0/,
     "a shorthand must not erase the .wrap side padding");
 });
 
-test("what's on has a page heading above the swipeable rail", () => {
+test("the agenda is a collapsed disclosure above the schedule without horizontal scrolling", () => {
   const section = /<section class="whats-on"[\s\S]*?<\/section>/.exec(SRC);
   assert.ok(section, "expected the What's on section");
-  assert.ok(section[0].indexOf('class="rail-head"') < section[0].indexOf('class="rail"'));
+  assert.match(section[0], /<details id="agenda">\s*<summary class="wrap rail-head">[\s\S]+<\/summary>\s*<div class="rail">/);
+  assert.match(ruleFor(css, ".rail-head"), /min-height:44px/);
+  assert.match(ruleFor(css, ".rail-scroll"), /repeat\(auto-fit/);
+  assert.doesNotMatch(ruleFor(css, ".rail-scroll"), /overflow-x:auto/);
   assert.match(section[0], /id="railCount"/);
 });
 
@@ -261,4 +264,17 @@ test("every element written hidden stays hidden despite its class's display", ()
     if(!hides) problems.push((id ? "#" + id : tag) + " ." + cls.join("."));
   }
   assert.deepEqual(problems, []);
+});
+
+test("white league tag text has at least 4.5:1 contrast", () => {
+  assert.match(ruleFor(css, ".lg-tag"), /\bcolor:\s*#fff\b/);
+  const { COMPS } = loadFromPage(["COMPS"]);
+  for(const [name, {color}] of Object.entries(COMPS)){
+    const [r, g, b] = color.slice(1).match(/../g)
+      .map(hex => parseInt(hex, 16) / 255)
+      .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const luminance = 0.2126*r + 0.7152*g + 0.0722*b;
+    const ratio = 1.05 / (luminance + 0.05);
+    assert.ok(ratio >= 4.5, name + " on " + color + " measures " + ratio.toFixed(2) + ":1");
+  }
 });
