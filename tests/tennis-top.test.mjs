@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadFromPage } from "./helpers/page.mjs";
-import { normalizeRankings, RANK_DEPTH } from "../scripts/lib/tennis.mjs";
+import { assembleMatches, normalizeRankings, RANK_DEPTH } from "../scripts/lib/tennis.mjs";
 
 /* Narrowing the draw to the top of each tour, in the page.
  *
@@ -192,18 +192,25 @@ test("a place is used, never shown", () => {
   assert.doesNotMatch(row, /rankOfPlayer|TENNIS_RANKS/, "no rank is rendered on a row");
 });
 
+test("the committed file carries every match retained by the build", () => {
+  /* Retention runs before filtering. This also holds during a finals-only
+     week or when the off-season leaves both counts at zero. */
+  assert.equal(FILE.tennis.matches.length, FILE.tennis.counts.retained);
+});
+
 test("the filter is what the board reads, and it is only about display", () => {
   assert.match(SRC, /tennisMine = g => tennisTours\.has\(g\.comp\) &&[\s\S]{0,160}tennisWorthShowing\(g\.match\)/);
-  /* The file is not narrowed. Everything the build fetched is still
-     there for a viewer who stars somebody outside the top twenty-five. */
-  const total = (FILE.tennis.matches || []).length;
-  const ranks = FILE.tennis.rankings || {};
-  const top = (FILE.tennis.matches || []).filter(x => {
-    const list = ranks[x.tour];
-    if(!list) return true;
-    return (x.players || []).some(q => q && q.id != null && list[String(q.id)] <= 25);
-  }).length;
-  assert.ok(top < total, "the file carries more than the top of the draw: " + top + " of " + total);
+  /* Two Paris first-round matches and the four players' ATP places from
+     data.json at a920675b0da19c40a04a34a1313c0cb27370adc2. Only the
+     second has a top-25 player. Replay on the file's own clock. */
+  const draw = JSON.parse(readFileSync(new URL("./fixtures/tennis-paris-2026-11-05.json", import.meta.url), "utf8"));
+  const {matches} = assembleMatches([draw.matches], {now: Date.parse(draw.generated)});
+  const p = model();
+  p.attachRankings(draw.rankings);
+  const visible = () => matches.filter(match => p.tennisMine({comp: match.tour, match})).map(match => match.id);
+  assert.deepEqual(visible(), ["186454"]);
+  globalThis.__setAll(true);
+  assert.deepEqual(visible(), ["186453", "186454"], "the full draw survives the display filter");
 });
 
 /* ================= the build's side of it ================= */
