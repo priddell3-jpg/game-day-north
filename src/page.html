@@ -7811,20 +7811,35 @@ document.getElementById("main").addEventListener("click",function(e){
   const row = e.target.closest(".game[data-game-id]");
   if(row) openGame(row.getAttribute("data-game-id"), row.querySelector("[data-open]") || row);
 });
-document.getElementById("main").addEventListener("change",e=>{
-  const el=e.target;
-  if(el.matches("[data-standings-league]")){
-    standingsChoice=el.value;
-    LS.set(STANDINGS_LEAGUE_KEY,standingsChoice);
-    resetStandingsFilters();
-  } else if(el.matches("[data-standings-conference]")){
-    standingsConference=el.value;
-    standingsDivision="";
-  } else if(el.matches("[data-standings-division]")){
-    standingsDivision=el.value;
-  } else return;
-  render();
-});
+function bindStandingsPickers(main){
+  // Track the input per control so an attached keyboard still works on a phone.
+  const touch = new WeakMap();
+  function rememberInput(e){
+    if(e.target.matches(".standings-picker select"))
+      touch.set(e.target, e.pointerType==="touch" || e.pointerType==="pen");
+  }
+  main.addEventListener("pointerdown",rememberInput);
+  main.addEventListener("keydown",rememberInput);
+  main.addEventListener("change",e=>{
+    const el=e.target;
+    if(el.matches("[data-standings-league]")){
+      standingsChoice=el.value;
+      LS.set(STANDINGS_LEAGUE_KEY,standingsChoice);
+      resetStandingsFilters();
+    } else if(el.matches("[data-standings-conference]")){
+      standingsConference=el.value;
+      standingsDivision="";
+    } else if(el.matches("[data-standings-division]")){
+      standingsDivision=el.value;
+    } else return;
+    // Dismiss before render() captures focus. Refocusing the replacement
+    // select in the same gesture can reopen the iPhone picker.
+    if(touch.get(el) ?? (window.GDNNative?.isNative || window.matchMedia("(pointer: coarse)").matches))
+      el.blur();
+    render();
+  });
+}
+bindStandingsPickers(document.getElementById("main"));
 document.getElementById("main").addEventListener("click",function(e){
   const home=e.target.closest("[data-home-tool]");
   if(home){ toggleHomeTool(home.getAttribute("data-home-tool")); render(); return; }
