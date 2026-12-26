@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Which of your teams are playing, and which Canadian service each game is on.">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3ko2QB7hEdQAEki7OKLTBDPRfDFO9uWR+P8bPSRgYto='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data: https://a.espncdn.com; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-v4YZlnZ47Xt3CXMaGcpjG0MtIobW+IgzlFbVDLRcFFg='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data: https://a.espncdn.com; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
 <meta property="og:title" content="Is It On?">
 <meta property="og:description" content="Multi-team game tracker for Canada — fixtures, where to watch, and scores you can hide.">
 </head>
@@ -153,38 +153,35 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
   background:color-mix(in srgb,var(--ground) 94%,var(--ink) 6%);
   border-bottom:1px solid var(--line-strong)
 }
-.rail-head{display:flex;align-items:center;gap:9px;padding-top:9px;padding-bottom:6px}
-.rail-head h2{
-  margin:0;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.14em;
-  text-transform:uppercase;color:var(--ink-2);
-}
-.rail-count{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.rail-see{margin-left:auto;padding:4px 2px;font-size:11px;font-weight:700;color:var(--accent)}
-.rail-see[hidden]{display:none}
+.rail-head{display:flex;align-items:center;gap:2px 8px;flex-wrap:wrap;min-height:44px;
+  padding-top:5px;padding-bottom:5px;cursor:pointer;list-style:none}
+.rail-head::-webkit-details-marker{display:none}
+.rail-head h2{display:flex;align-items:center;gap:6px;margin:0;font-size:14px;font-weight:700;color:var(--ink-2)}
+.rail-head .picker-chevron{flex:none}
+.whats-on details[open] .picker-chevron{transform:rotate(225deg);margin-top:4px;margin-bottom:0}
+.rail-count{font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.rail-count:empty,.rail-updated:empty{display:none}
+.rail-updated{margin-left:auto;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--muted);overflow-wrap:anywhere}
 .rail{background:transparent;color:var(--ink)}
-.rail-in{display:flex;align-items:stretch;min-height:0}
-.rail-scroll{display:flex;gap:8px;overflow-x:auto;flex:1;padding:0 0 10px;scrollbar-width:none;overscroll-behavior-inline:contain;scroll-snap-type:x proximity}
-.rail-scroll::-webkit-scrollbar{display:none}
+.rail-in{min-width:0}
+.rail-scroll{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:8px;padding-bottom:10px}
 .rail-card{
-  flex:0 0 min(270px,74vw);display:grid;grid-template-columns:1fr auto;gap:5px 10px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;min-width:0;
   min-height:64px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
-  background:var(--surface);color:var(--ink);text-align:left;scroll-snap-align:start;box-shadow:0 1px 0 rgba(12,17,32,.02)
+  background:var(--surface);color:var(--ink);text-align:left
 }
 .rail-card.live{border-color:color-mix(in srgb,var(--live) 34%,var(--line));background:color-mix(in srgb,var(--live-soft) 52%,var(--surface))}
 .rail-card:hover{border-color:var(--line-strong)}
 .rail-card:active{opacity:.78}
-.rail-matchup{grid-column:1/-1;display:flex;align-items:baseline;gap:5px;min-width:0;font-size:12.5px;font-weight:700;line-height:1.25}
-.rail-matchup span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rail-matchup .rail-v{flex:none;font-family:var(--mono);font-size:9px;font-weight:500;color:var(--muted);text-transform:uppercase}
-.rail-event{grid-column:1/-1;font-size:12.5px;font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rail-sport{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.rail-time{justify-self:end;color:var(--muted);font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.rail-live{display:inline-flex;align-items:center;border-radius:999px;padding:2px 6px;background:var(--live);color:#fff;font-family:var(--mono);font-size:8.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.rail-matchup,.rail-event{grid-column:1/-1;font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.rail-matchup .rail-v{font-size:13px;font-weight:500;color:var(--muted);margin:0 5px}
+.rail-sport,.rail-time{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--muted)}
+.rail-time{justify-self:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rail-live{border-radius:5px;padding:1px 7px;background:var(--live);color:var(--surface);font-size:13px;font-weight:700}
 .rail-time.final{text-transform:uppercase}
 .rail-empty{display:block;min-width:0;color:var(--muted);font-size:13.5px;line-height:1.55;padding:10px 0 14px;overflow-wrap:anywhere}
 .rail-empty .countdown{font-family:var(--mono);font-size:11.5px;white-space:nowrap}
-.rail-empty b{white-space:normal}
-.rail-empty b{color:var(--ink);font-weight:700}
+.rail-empty b{white-space:normal;color:var(--ink);font-weight:700}
 
 /* ---------- live dot ---------- */
 .dot-live{width:6px;height:6px;border-radius:50%;background:var(--live);display:inline-block;flex:none;animation:pulse 1.8s infinite}
@@ -283,12 +280,25 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 }
 
 /* ---------- day sections ---------- */
-main{padding:22px 0 80px}
+main{padding-top:12px;padding-bottom:max(62px,env(safe-area-inset-bottom))}
 .day{margin-bottom:26px}
 .day-head{display:flex;align-items:baseline;gap:12px;padding-bottom:8px;border-bottom:2px solid var(--ink);margin-bottom:2px}
 .day-head h3{margin:0;font-size:17px;font-weight:800;font-stretch:120%;letter-spacing:-.3px;text-transform:uppercase}
 .day-head .rel{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:500}
 .day-head .n{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted)}
+
+/* The placeholder has no invented opponents, times or channels. */
+.loading-games{overflow:hidden;border-radius:var(--radius);background:var(--surface)}
+.loading-games>div{padding:16px;border-bottom:1px solid var(--line)}
+.loading-games>div::before,.loading-games>div::after{
+  content:"";display:block;height:14px;background:var(--line);border-radius:5px
+}
+.loading-games>div::before{width:68%;margin-bottom:12px}
+.loading-games>div::after{width:32%;height:12px}
+@media (prefers-reduced-motion:no-preference){
+  .loading-games>div{animation:loading-fade 1.6s ease-in-out infinite alternate}
+  @keyframes loading-fade{from{opacity:.55}to{opacity:1}}
+}
 
 /* ---------- game row ---------- */
 .game{
@@ -352,14 +362,17 @@ main{padding:22px 0 80px}
 .g-meta{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
 .lg-tag{font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:.1em;padding:2px 6px;border-radius:4px;color:#fff}
 .g-watch{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
-.svc{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.svc{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:650;white-space:nowrap}
+.g-watch .svc:not(.unconfirmed){color:var(--accent);max-width:100%;white-space:normal;overflow-wrap:anywhere}
 /* The dot answers the personal question directly: green is one of the
    viewer's services, while an outline is another available carrier.
    The aria-label supplied by carrierHtml says the same thing without
    relying on colour. */
 .svc .pip{width:8px;height:8px;border:1.5px solid var(--line-strong);border-radius:50%;background:transparent;flex:none}
 .svc.owned .pip{border-color:var(--ok);background:var(--ok)}
-.svc-expected{font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+/* An unfilled ownership dot means nothing before the first service is chosen. */
+#main:not(.has-services) .g-watch .svc:not(.unconfirmed) .pip{display:none}
+.svc-expected{font-size:13px;font-weight:600;color:var(--warn);white-space:nowrap}
 .svc-note{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .g-score{min-width:88px;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 .score-line{font-family:var(--mono);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.5px;line-height:1.1}
@@ -487,7 +500,7 @@ main{padding:22px 0 80px}
   /* Vertical padding only: a padding shorthand here used to erase the
      horizontal safe-area gutter inherited from .wrap and clip both ends
      of the header on an iPhone. */
-  .topbar-in{height:54px;padding-top:5px;padding-bottom:5px;flex-wrap:nowrap;gap:6px}
+  .topbar-in{height:48px;padding-top:2px;padding-bottom:2px;flex-wrap:nowrap;gap:6px}
   .brand{flex:1 1 auto;margin-right:0;overflow:visible}
   .top-actions{gap:5px}
   .icon-btn{padding:5px 7px;gap:5px;font-size:11.5px}
@@ -543,9 +556,6 @@ main{padding:22px 0 80px}
      tennis surname wraps inside the cell instead of being cut. */
   .cal-ev .p{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
   .cal-ev .tm{display:none}
-  .rail-head{padding-top:7px;padding-bottom:5px}
-  .rail-in{min-height:0}
-  .rail-card{flex-basis:min(248px,76vw)}
 }
 
 /* ---------- v2: coverage, confidence, competitions ---------- */
@@ -553,13 +563,11 @@ main{padding:22px 0 80px}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --ok:#4FD1A0; --ok-soft:#0E2C22; --warn:#E8B45E; --warn-soft:#2E2210; } }
 :root[data-theme="dark"]{ --ok:#4FD1A0; --ok-soft:#0E2C22; --warn:#E8B45E; --warn-soft:#2E2210; }
 
-.welcome{display:flex;align-items:flex-start;gap:14px;padding:14px 16px;margin:18px 0 4px;
-  border:1px solid var(--accent);background:var(--accent-soft);border-radius:var(--radius)}
-.welcome b{display:block;font-size:14px;font-weight:800;font-stretch:115%;margin-bottom:2px}
-.welcome p{margin:0;font-size:13px;color:var(--ink-2);max-width:62ch}
-.welcome .acts{margin-left:auto;display:flex;gap:8px;align-items:center;flex:none}
-.welcome .x{color:var(--muted);font-size:16px;line-height:1;padding:4px 6px}
-@media (max-width:760px){ .welcome{flex-wrap:wrap} .welcome .acts{margin-left:0;width:100%} }
+.welcome{display:flex;align-items:center;gap:6px;min-height:44px;margin-bottom:8px;padding-left:12px;
+  font-size:14px;color:var(--ink-2);background:var(--accent-soft);border-radius:var(--radius)}
+.welcome button{min-height:44px;white-space:nowrap}
+.welcome #wPick{margin-left:auto;font-weight:700;color:var(--accent)}
+.welcome .x{color:var(--ink-2);font-size:21px;width:44px;flex:none}
 
 /* At 320px the middle column is about 100px, and a long club name is
    wider than that. white-space:nowrap meant the name could not shrink to
@@ -580,9 +588,6 @@ main{padding:22px 0 80px}
   .top-actions{gap:4px}
   .icon-btn{padding:5px 7px;gap:4px;font-size:11.5px}
   .view-toggle{min-width:64px}
-  .tool-btn{padding-left:5px;padding-right:5px}
-  .tool-label{gap:3px;font-size:9.5px;white-space:nowrap}
-  .tool-state{font-size:7.5px}
   /* The open and closed eyes already differ, and the button keeps an
      aria-label saying which it is, so the word is the one thing here
      that can go without taking meaning with it. */
@@ -637,15 +642,19 @@ main{padding:22px 0 80px}
 /* One small control surface replaces three stacked disclosures. The
    strip adapts to what is useful: if no race exists, sport and history
    split the width instead of leaving a dead third. */
-.home-tools{margin:14px 0 20px}
+.home-tools{margin:0 0 16px}
 .tool-strip{display:grid;grid-template-columns:repeat(var(--tool-count),minmax(0,1fr));border:1px solid var(--line);border-radius:11px;background:var(--surface);overflow:hidden}
 .tool-btn{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;min-height:54px;padding:8px 12px;text-align:left;border-right:1px solid var(--line)}
 .tool-btn:last-child{border-right:none}
 .tool-btn:hover,.tool-btn[aria-expanded="true"]{background:var(--surface-2)}
-.tool-label{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;min-width:0}
+.tool-label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:650;min-width:0}
+.tool-short{display:none}
 .tool-label .picker-chevron{margin-left:auto}
 .tool-btn[aria-expanded="true"] .picker-chevron{transform:rotate(225deg);margin-top:4px;margin-bottom:0}
-.tool-state{font-family:var(--mono);font-size:9px;letter-spacing:.055em;text-transform:uppercase;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tool-state{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.tool-btn[aria-expanded="true"]{color:var(--accent);background:var(--accent-soft)}
+.tool-strip:has(+ .tool-panel){border-bottom-left-radius:0;border-bottom-right-radius:0}
+.tool-btn:focus-visible,.game:focus-visible,.rail-head:focus-visible{outline-offset:-3px}
 .tool-panel{border:1px solid var(--line);border-top:0;border-radius:0 0 11px 11px;background:var(--surface);overflow:hidden}
 .tool-panel .filter-options{border-top:0}
 .tool-panel .results-in{padding:14px 12px 2px}
@@ -660,19 +669,28 @@ a.news-head:hover{color:var(--accent);text-decoration:underline}
 .news-meta{font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--muted);overflow-wrap:anywhere}
 .news-meta b{color:var(--ink-2);font-weight:600}
 .news-note{padding-top:10px;font-size:11.5px;color:var(--muted)}
-.home-race-select{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 0;scrollbar-width:none}
-.home-race-select::-webkit-scrollbar{display:none}
+.home-race-select{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 0}
 .home-race-option{flex:none;max-width:230px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:11px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-race-option[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
-@media (max-width:519px){
-  .home-tools{margin-top:10px;margin-bottom:16px}
-  /* Four controls do not fit one row on a phone: two rows of two. */
+@media (max-width:760px){
+  .tool-btn{align-items:center;min-height:44px;padding:5px 2px;white-space:nowrap}
+  .tool-label{font-size:14px;gap:4px}
+  .tool-long,.tool-state{display:none}
+  .tool-short{display:inline}
+  .tool-label .picker-chevron{width:6px;height:6px;margin-right:1px}
+  .tool-btn.filtered{color:var(--accent)}
+  .top-actions .icon-btn,.app-menu-toggle{min-height:44px}
+  .top-actions .icon-btn{font-size:13px;min-width:44px;justify-content:center}
+  .topbar-in .icon-btn{background:transparent;border-color:transparent}
+  .topbar-in .icon-btn[aria-pressed="true"]{color:var(--accent)}
+  .topbar-in .setup-done{color:var(--accent)}
+  .topbar-in .icon-btn:hover{background:var(--accent-soft)}
+  .topbar-in .eye{width:17px;height:17px}
+}
+@media (max-width:359px){
   .tool-strip.many{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tool-strip.many .tool-btn:nth-child(2n){border-right:none}
   .tool-strip.many .tool-btn:nth-child(n+3){border-top:1px solid var(--line)}
-  .tool-btn{min-height:50px;padding:7px 6px}
-  .tool-label{font-size:10.5px}
-  .tool-state{font-size:8px}
 }
 
 /* Coverage lives in the My services drawer, not in the page body. These
@@ -863,7 +881,7 @@ a.news-head:hover{color:var(--accent);text-decoration:underline}
 html.sheet-open,html.sheet-open body{overflow:hidden}
 .sheet-back{position:fixed;inset:0;z-index:80;background:rgba(10,14,24,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet-back[hidden]{display:none}
-.sheet{width:100%;max-width:460px;max-height:86vh;overflow:auto;background:var(--surface);color:var(--ink);
+.sheet{width:100%;max-width:460px;max-height:86vh;max-height:86svh;overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--ink);
   border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);outline:none;
   padding:10px 18px calc(18px + env(safe-area-inset-bottom))}
 @media (min-width:761px){ .sheet-back{align-items:center} .sheet{border-radius:16px;padding-bottom:18px} }
@@ -926,34 +944,42 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 .sd-save[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .sd-save svg{width:18px;height:18px}
 @media (max-width:760px){
-  /* Condensed: the time, countdown and save button share the top line;
-     the competition, place and carriers share the bottom one. The save
-     button keeps its 44px target, overlapping the padding rather than
-     adding to the row's height. */
-  .game.matchup{display:flex;flex-wrap:wrap;align-items:center;gap:3px 10px;padding:7px 10px 8px}
+  /* A fixed 44px bookmark in the top corner leaves the full width
+     available to the teams and their broadcasters below. */
+  .game.matchup{display:flex;flex-wrap:wrap;position:relative;align-items:center;gap:2px 8px;padding:5px 12px 7px}
   .game.matchup .g-match{display:contents}
   /* Top line: time and league, then the score state and the save button.
      The league sits beside the time so it is the first thing read; the
      bottom line is only where to watch. */
-  .game.matchup .g-time{order:1;flex:0 0 auto}
-  .game.matchup .g-meta{order:2;flex:1 1 auto;min-width:0;gap:6px;font-size:11px}
+  .game.matchup .g-time{order:1;flex:0 0 auto;min-height:34px;max-width:calc(100% - 33px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;overflow-wrap:anywhere}
+  .game.matchup .g-meta{order:2;flex:1 1 auto;min-width:40px;gap:6px;font-size:11px}
   .game.matchup .g-score{order:3;flex:none}
-  .game.matchup .bell{order:4;flex:none}
+  /* Keep the save target in the same place when a status wraps. */
+  .game.matchup .bell{position:absolute;top:0;right:1px}
+  .game.matchup .g-score,.game.matchup.is-sched .g-meta{margin-right:33px;max-width:calc(100% - 33px)}
   .game.matchup .g-teams{order:5;flex:1 0 100%}
-  .game.matchup .g-watch{order:6;flex:1 0 100%;gap:3px 10px}
-  .game.matchup .svc{font-size:11.5px}
-  .game.matchup .bell{align-self:center;margin:-12px -8px -12px 0}
-  .game.matchup .g-time{font-size:11px}
-  .game.matchup .g-score{flex-direction:row;align-items:baseline;gap:6px;align-self:center;min-width:0}
+  .game.matchup .g-watch{order:6;flex:1 0 100%;gap:2px 12px;justify-content:center;margin-top:2px}
+  .game.matchup .svc{font-size:15px}
+  .game.matchup .lg-tag{font-size:11px;letter-spacing:.04em}
+  .game.matchup .g-time .ap{font-size:12px}
+  .g-watch .svc.unconfirmed{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .home-race-option,.tool-panel .fchip{min-height:40px;font-size:13px}
+  .tool-panel .fchip{white-space:nowrap}
+  /* Use the vertical padding for touch area without pushing the logos down. */
+  .game.matchup .hidden-score{min-height:44px;margin-block:-5px;padding:0 7px;border:0;color:var(--accent);
+    font:600 14px var(--display);text-transform:none;letter-spacing:0}
+  .game.matchup .score-state{font:600 13px var(--display);letter-spacing:0;text-transform:none;white-space:normal}
+  .game.matchup .g-time{font-size:14px;color:var(--ink-2)}
+  .game.matchup .g-score{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:3px 6px;align-self:center;min-width:0}
   .game.matchup .g-teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
-    align-items:start;gap:8px;padding:1px 0}
+    align-items:center;gap:8px;padding:3px 0 0}
   .game.matchup .g-side{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
   .game.matchup .g-team{display:flex;flex-direction:column;align-items:center;gap:0;
-    white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:15px;line-height:1.15}
+    white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:16px;line-height:1.22}
   .game.matchup .g-name{display:block;text-wrap:balance;hyphens:none}
   /* The logo sits over the name, both centred, like the game window,
      with a little air between it and the time-and-league line above. */
-  .game.matchup .g-team.has-logo{gap:3px;padding-top:12px}
+  .game.matchup .g-team.has-logo{gap:1px}
   .game.matchup .g-logo{width:26px;height:26px;margin:0}
   /* Simpler, after the first round of feedback: no countdown before a
      game, and records, venue, stage and series move into the game's
@@ -972,7 +998,12 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
   .game.matchup .mid-score.live,.game.matchup .mid-score.live b{color:var(--live);font-weight:600}
   .game.matchup.scored .score-line{display:none}
   .game.matchup .star-pip{align-self:center}
-  .day{margin-bottom:14px}
+  .day-head{gap:5px 10px;flex-wrap:wrap;align-items:baseline;border-bottom:1px solid var(--line-strong);margin:0}
+  .day-head h3{font-size:16px;letter-spacing:0;font-stretch:105%;text-transform:none}
+  .day-head .rel,.day-head .n{font:500 13px var(--display);letter-spacing:0;text-transform:none}
+  main{padding-top:7px}
+  .home-tools{margin-bottom:9px}
+  .day{margin-bottom:11px}
   .day-head{padding-bottom:5px}
 }
 </style>
@@ -1001,12 +1032,14 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 </header>
 
 <section class="whats-on" aria-labelledby="railHeading">
-  <div class="wrap rail-head">
-    <h2 id="railHeading">What&rsquo;s on</h2>
-    <span class="rail-count" id="railCount"></span>
-    <button class="rail-see" id="railSeeAll" hidden>See all</button>
-  </div>
-  <div class="rail"><div class="wrap rail-in" id="rail"></div></div>
+  <details id="agenda">
+    <summary class="wrap rail-head">
+      <h2 id="railHeading"><span id="railTitle">What&rsquo;s on</span>
+        <span class="rail-count" id="railCount"></span><span class="picker-chevron" aria-hidden="true"></span></h2>
+      <span class="rail-updated" id="railUpdated"></span>
+    </summary>
+    <div class="rail"><div class="wrap rail-in" id="rail"></div></div>
+  </details>
 </section>
 
 <section class="drawer" id="drawer" hidden>
@@ -5183,15 +5216,15 @@ const TEAM_MANIFEST = {
    ============================================================ */
 const COMPS = {
   NHL:   {name:"NHL",               short:"NHL",        color:"#3D6FE0"},
-  NBA:   {name:"NBA",               short:"NBA",        color:"#E2761F"},
+  NBA:   {name:"NBA",               short:"NBA",        color:"#B75006"},
   NFL:   {name:"NFL",               short:"NFL",        color:"#1F7A5C"},
   MLB:   {name:"MLB",               short:"MLB",        color:"#7A5AF0"},
-  MLS:   {name:"MLS",               short:"MLS",        color:"#12958C"},
+  MLS:   {name:"MLS",               short:"MLS",        color:"#0F7D75"},
   EPL:   {name:"Premier League",    short:"EPL",        color:"#B0367A"},
   UCL:   {name:"Champions League",  short:"UCL",        color:"#2B3A8F"},
   EFL:   {name:"League Cup",        short:"EFL Cup",    color:"#7C4DBE"},
   FAC:   {name:"FA Cup",            short:"FA Cup",     color:"#C2185B"},
-  LALIGA:{name:"LaLiga",            short:"LaLiga",     color:"#D9822B"},
+  LALIGA:{name:"LaLiga",            short:"LaLiga",     color:"#A1651C"},
   SERIEA:{name:"Serie A",           short:"Serie A",    color:"#2E7D8F"},
   BUNDES:{name:"Bundesliga",        short:"Bundesliga", color:"#9E2A2B"},
   LIGUE1:{name:"Ligue 1",           short:"Ligue 1",    color:"#1B6E8C"},
@@ -9453,9 +9486,9 @@ function gameRow(g, now){
       + (st.status==="live" ? '<span class="score-state live"><span class="dot-live"></span>'+esc(st.label)+'</span>'
                             : '<span class="score-state">'+esc(st.label)+'</span>');
   } else {
-    scoreCell += '<button class="hidden-score" data-reveal="'+esc(g.id)+'">Reveal</button>'
-      + (st.status==="live" ? '<span class="score-state live"><span class="dot-live"></span>Live now</span>'
-                            : '<span class="score-state">'+esc(st.label||"Final")+' &middot; hidden</span>');
+    scoreCell += '<button class="hidden-score" data-reveal="'+esc(g.id)+'" aria-label="Reveal score for '+esc(matchupLabel(g))+'">Reveal</button>'
+      + (st.status==="live" ? '<span class="score-state live"><span class="dot-live"></span>Live</span>'
+                            : '<span class="score-state">Final</span>');
   }
   scoreCell += '</div>';
 
@@ -10070,10 +10103,9 @@ function groupByDay(games){
 
 function welcomeBanner(){
   if(!firstRun) return "";
-  return '<div class="welcome"><div><b>New here? These are starter teams.</b>'
-    + '<p>Vancouver, Toronto and Liverpool are loaded as an example. Swap them for your own &mdash; your picks, your services and your score setting are saved in this browser only, so they will not change anyone else\'s view.</p></div>'
-    + '<div class="acts"><button class="icon-btn" id="wPick">Pick my teams</button>'
-    + '<button class="x" id="wClose" aria-label="Dismiss">&times;</button></div></div>';
+  return '<div class="welcome"><span>Starter teams</span>'
+    + '<button id="wPick">Pick my teams</button>'
+    + '<button class="x" id="wClose" aria-label="Dismiss starter teams tip">&times;</button></div>';
 }
 
 /* ---------- competition filter ---------- */
@@ -10620,10 +10652,11 @@ function emptyState(){
       + '<div><button class="icon-btn" id="emptyPick">Choose teams</button></div></div>';
   if(liveMode===false)
     return '<div class="empty"><b>Can\'t reach the schedule right now</b>'
-      + 'Nothing real to show, and it will not invent fixtures to fill the space. Check your connection and try again.'
+      + 'Check your connection and try again.'
       + '<div><button class="icon-btn" id="emptyRetry">Try again</button></div></div>';
   if(liveMode===null)
-    return '<div class="empty"><b>Loading fixtures&hellip;</b>Fetching real schedules for your teams and followed races.</div>';
+    return '<div class="loading-games" role="status"><span class="vh">Loading schedule…</span>'
+      + '<div aria-hidden="true"></div>'.repeat(3)+'</div>';
   return '<div class="empty"><b>Nothing scheduled</b>'
     + 'No published fixtures for your teams or followed races in the window we look at. Leagues out of season have none yet &mdash; they appear as soon as the schedule is released.'
       + '<div><button class="icon-btn" id="emptyPick">Change teams</button></div></div>';
@@ -10891,8 +10924,12 @@ function renderHomeTools(now,todayKey){
      a followed team's news is missing or over half an hour old, so the
      redraw it ends with cannot start another round. */
   if(open && open.kind==="news") queueMicrotask(()=>{ loadNews(); });
-  const buttons=tools.map(t=>'<button class="tool-btn" data-home-tool="'+t.kind+'" aria-expanded="'+(!!open&&open.kind===t.kind)+'">'
-      + '<span class="tool-label">'+t.label+'<span class="picker-chevron" aria-hidden="true"></span></span>'
+  const filtered=filter && filter.shown<filter.total;
+  const short={filters:filtered?"Filtered":"Sports",races:"Race",results:"Results",news:"News"};
+  if(filtered) tools.find(t=>t.kind==="filters").label="Filtered sports";
+  const buttons=tools.map(t=>'<button class="tool-btn'+(t.kind==="filters"&&filtered?' filtered':'')+'" data-home-tool="'+t.kind+'" aria-expanded="'+(!!open&&open.kind===t.kind)+'"'
+      + ' aria-label="'+esc(t.label+", "+t.state)+'">'
+      + '<span class="tool-label"><span class="tool-long">'+t.label+'</span><span class="tool-short">'+short[t.kind]+'</span><span class="picker-chevron" aria-hidden="true"></span></span>'
       + '<span class="tool-state">'+esc(t.state)+'</span></button>').join("");
   let panel="";
   if(open){
@@ -11089,18 +11126,37 @@ function railStateLabel(g, now){
   return "Final";
 }
 
+/* The schedule stamp comes from data.json. A direct ESPN fallback sets
+   dataAge to the local fetch time and score polls can run much later.
+   Neither tells us when the schedule was published. */
+function scheduleUpdateLabel(now){
+  if(liveMode===null) return "";
+  if(!liveMode || !Number.isFinite(staticAt) || staticAt<=0 || staticAt>now || dataAge!==staticAt)
+    return "Schedule update time unavailable";
+  const older = dataStale || now-staticAt>=STALE_AFTER;
+  const saved = staticSource==="cache" || staticSource==="bundle";
+  const prefix = older ? "Older schedule · updated " : saved ? "Saved schedule · updated " : "Updated ";
+  const options = {hour:"numeric", minute:"2-digit", timeZoneName:"short"};
+  if(localKey(staticAt)!==localKey(now)){
+    options.month="short";
+    options.day="numeric";
+    if(new Date(staticAt).getFullYear()!==new Date(now).getFullYear()) options.year="numeric";
+  }
+  return prefix + new Intl.DateTimeFormat(undefined,options).format(staticAt);
+}
+
 function renderRail(now, todayKey){
   const el=document.getElementById("rail");
   const count=document.getElementById("railCount");
-  const see=document.getElementById("railSeeAll");
+  const title=document.getElementById("railTitle");
+  document.getElementById("railUpdated").textContent=scheduleUpdateLabel(now);
   /* Competition filters shape the full schedule below, not this personal
      agenda. A hidden league can still contain one of the teams, players
      or races the viewer explicitly follows. */
   const today=whatsOnGames(now,todayKey);
   today.sort((a,b)=>railCompare(a,b,now));
-  count.textContent=today.length+" today";
-  see.hidden=today.length<2;
-  see.setAttribute("data-first-game",today.length ? String(today[0].id) : "");
+  title.textContent="What’s on";
+  count.textContent=today.length ? today.length+" today" : "";
   if(!today.length && liveMode!==true){
     /* No schedule in hand yet (still loading) or none reachable: "Nothing
        on today" would be a claim the page cannot make. */
@@ -11111,9 +11167,10 @@ function renderRail(now, todayKey){
     return;
   }
   if(!today.length){
+    title.textContent="No games today";
     const next=myGames().find(g=>g.start>now);
     el.innerHTML=next
-      ? '<div class="rail-empty">Nothing on today. Next up: '
+      ? '<div class="rail-empty">Next up &middot; '
         + '<b>'+esc(matchupLabel(next))+'</b>'
         + ' &middot; ' + esc(fmtDayLong(localKey(next.start)))
         + ' &middot; <span class="countdown" data-start="'+next.start+'">'+esc(countdownText(next.start,now))+'</span></div>'
@@ -11123,7 +11180,12 @@ function renderRail(now, todayKey){
   /* One unrenderable card must not leave the whole rail showing whatever
      it happened to say before. */
   const card = g => { try{ return railCard(g, now); }catch(e){ return ""; } };
+  const focused = el.contains(document.activeElement) && document.activeElement.getAttribute("data-rail-game");
   el.innerHTML='<div class="rail-scroll">'+today.map(card).join("")+'</div>';
+  if(focused){
+    const match=[...el.querySelectorAll("[data-rail-game]")].find(b=>b.getAttribute("data-rail-game")===focused);
+    if(match) match.focus({preventScroll:true});
+  }
 }
 function railCard(g, now){
   const label=matchupLabel(g), parts=railMatchupParts(g), state=railState(g,now), meta=railStateLabel(g,now);
@@ -11439,6 +11501,7 @@ function render(){
      agrees about which records are being held back. */
   SPOILED = spoiledTeams(now);
   SPOILED_PLAYERS = spoiledPlayers(now);
+  main.classList.toggle("has-services",services.size>0);
   main.innerHTML = view==="list"?renderList(now,todayKey):renderCalendar(now,todayKey);
   if(focusKey){
     const [kind, val] = [focusKey.slice(0, focusKey.indexOf(":")), focusKey.slice(focusKey.indexOf(":")+1)];
@@ -11587,7 +11650,8 @@ function jumpToGame(id){
     const target=[...document.querySelectorAll("[data-game-id]")]
       .find(row=>row.getAttribute("data-game-id")===id);
     if(!target) return;
-    target.scrollIntoView({behavior:"smooth",block:"center"});
+    const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({behavior:reduce?"instant":"smooth",block:"center"});
     try{ target.focus({preventScroll:true}); }catch(err){ target.focus(); }
     target.classList.remove("rail-jump");
     void target.offsetWidth;
@@ -11597,11 +11661,10 @@ function jumpToGame(id){
 }
 document.getElementById("rail").addEventListener("click",function(e){
   const item=e.target.closest("[data-rail-game]");
-  if(item) jumpToGame(item.getAttribute("data-rail-game"));
-});
-document.getElementById("railSeeAll").addEventListener("click",function(){
-  const id=this.getAttribute("data-first-game");
-  if(id) jumpToGame(id);
+  if(item){
+    document.getElementById("agenda").open=false;
+    jumpToGame(item.getAttribute("data-rail-game"));
+  }
 });
 /* The service cards used to be in #main and were handled by its listener.
    They are in the drawer now, which that listener never sees. */

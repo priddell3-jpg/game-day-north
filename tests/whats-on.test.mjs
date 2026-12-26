@@ -109,10 +109,64 @@ test("tapping a matchup switches to the list and highlights its row", () => {
     "a personal event hidden from the full schedule must be revealed before the jump");
 });
 
-test("the rail does not say 'Nothing on today' before it has a schedule", () => {
-  const at = SRC.indexOf("function renderRail");
-  const body = SRC.slice(at, SRC.indexOf("function railCard", at));
-  const guard = body.indexOf("liveMode!==true"), claim = body.indexOf("Nothing on today");
-  assert.ok(guard > 0 && guard < claim, "loading and unreachable are handled before the empty-day line");
-  assert.match(body, /Can\\'t reach the schedule/);
+test("the collapsed agenda only claims an empty day after a successful schedule load", () => {
+  const now = Date.now();
+  for (const live of [null, false, true]) {
+    railUpdate(now, live ? now : 0, {live});
+    const {railTitle, railCount, rail} = globalThis.__rail;
+    assert.equal(railTitle.textContent, live ? "No games today" : "What’s on");
+    assert.equal(railCount.textContent, live === false ? "Offline" : "");
+    assert.match(rail.innerHTML, live ? /Nothing on today/ : live === false ? /Can't reach/ : /Loading/);
+  }
+});
+
+test("loading placeholders are silent and yield to retry or the verified empty schedule", () => {
+  const render = live => loadFromPage(["emptyState"],
+    `const selected = new Set(["van-nhl"]), liveMode = ${live};`).emptyState();
+  const pending = render(null);
+  assert.match(pending, /role="status".*Loading schedule/);
+  assert.equal(pending.match(/aria-hidden="true"/g)?.length, 3);
+  assert.doesNotMatch(pending, /Nothing scheduled|emptyRetry/);
+  assert.match(render(false), /id="emptyRetry"/);
+  assert.match(render(true), /Nothing scheduled/);
+});
+
+// Run the rail with no games. Its freshness label belongs to the schedule,
+// not the number of scores or the time of the most recent score poll.
+function railUpdate(now, generated, {source="site", live=true, age=generated} = {}){
+  const {renderRail} = loadFromPage(["renderRail", "scheduleUpdateLabel", "STALE_AFTER", "localKey", "pad", "ymd"], `
+    const staticAt = ${generated}, dataAge = ${age}, liveMode = ${live};
+    const staticSource = ${JSON.stringify(source)}, dataStale = false;
+    const whatsOnGames = () => [], myGames = () => [];
+    const elements = globalThis.__rail = {};
+    const document = {getElementById(id){ return elements[id] ||= {setAttribute(){}}; }};
+  `);
+  renderRail(now);
+  return globalThis.__rail.railUpdated.textContent;
+}
+
+test("Today's schedule label shows its generation time in the viewer's time zone", () => {
+  assert.match(SRC, /<section class="whats-on"[^>]*>[^]*?id="railUpdated"/);
+  const made = new Date(2026, 11, 25, 10, 15).getTime();
+  const clock = new Intl.DateTimeFormat(undefined, {hour:"numeric",minute:"2-digit",timeZoneName:"short"});
+  assert.equal(railUpdate(made + 60000, made), "Updated " + clock.format(made));
+  assert.match(railUpdate(made + 60000, made, {source:"cache"}), /^Saved schedule/);
+  assert.match(railUpdate(made + 60000, made, {source:"bundle"}), /^Saved schedule/);
+});
+
+test("last night's time needs a date and a twelve-hour-old schedule is labelled as old", () => {
+  const made = new Date(2026, 11, 31, 23, 55).getTime();
+  const stamp = new Intl.DateTimeFormat(undefined,
+    {month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"});
+  assert.equal(railUpdate(made + 10*60000, made), "Updated " + stamp.format(made));
+  assert.equal(railUpdate(made + 12*3600000, made), "Older schedule · updated " + stamp.format(made));
+});
+
+test("a missing or future schedule and direct ESPN fallback never get an invented update time", () => {
+  const now = Date.now();
+  assert.equal(railUpdate(now, 0, {live:null}), "");
+  for(const at of [0, NaN, now + 60000])
+    assert.equal(railUpdate(now, at), "Schedule update time unavailable");
+  assert.equal(railUpdate(now, now - 60000, {live:false}), "Schedule update time unavailable");
+  assert.equal(railUpdate(now, now - 86400000, {age:now}), "Schedule update time unavailable");
 });

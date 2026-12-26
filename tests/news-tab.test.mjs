@@ -202,8 +202,11 @@ test("news links open the story on ESPN in a new context", () => {
   assert.match(body, /esc\(it\.headline\)/);
 });
 
-test("four controls sit two by two on a phone", () => {
-  const phone = mediaBlock("(max-width:519px)");
+test("four controls use a single compact row and wrap in pairs below 360px", () => {
+  const phone = mediaBlock("(max-width:359px)");
+  assert.match(ruleFor(styleText(), ".tool-strip"), /repeat\(var\(--tool-count\),minmax\(0,1fr\)\)/);
+  assert.match(ruleFor(styleText(), ".tool-btn"), /min-height:44px/);
+  assert.match(SRC, /class="tool-short"/);
   assert.match(ruleFor(phone, ".tool-strip.many"), /repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(ruleFor(styleText(), ".news-head"), /overflow-wrap\s*:\s*anywhere/);
 });
