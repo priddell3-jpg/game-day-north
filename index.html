@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Which of your teams are playing, and which Canadian service each game is on.">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-v4YZlnZ47Xt3CXMaGcpjG0MtIobW+IgzlFbVDLRcFFg='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data: https://a.espncdn.com; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Zt2iZCXKDcp4TVwtWiRpCg9wcHr3RR1gs8LrKeWGFD0='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data: https://a.espncdn.com; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
 <meta property="og:title" content="Is It On?">
 <meta property="og:description" content="Multi-team game tracker for Canada — fixtures, where to watch, and scores you can hide.">
 </head>
@@ -639,9 +639,7 @@ main{padding-top:12px;padding-bottom:max(62px,env(safe-area-inset-bottom))}
 .fchip-all{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;border-style:dashed}
 .fchip[aria-pressed="true"] i{opacity:1}
 
-/* One small control surface replaces three stacked disclosures. The
-   strip adapts to what is useful: if no race exists, sport and history
-   split the width instead of leaving a dead third. */
+/* Results, Race, Standings and News share a single open panel. */
 .home-tools{margin:0 0 16px}
 .tool-strip{display:grid;grid-template-columns:repeat(var(--tool-count),minmax(0,1fr));border:1px solid var(--line);border-radius:11px;background:var(--surface);overflow:hidden}
 .tool-btn{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;min-height:54px;padding:8px 12px;text-align:left;border-right:1px solid var(--line)}
@@ -656,7 +654,36 @@ main{padding-top:12px;padding-bottom:max(62px,env(safe-area-inset-bottom))}
 .tool-strip:has(+ .tool-panel){border-bottom-left-radius:0;border-bottom-right-radius:0}
 .tool-btn:focus-visible,.game:focus-visible,.rail-head:focus-visible{outline-offset:-3px}
 .tool-panel{border:1px solid var(--line);border-top:0;border-radius:0 0 11px 11px;background:var(--surface);overflow:hidden}
-.tool-panel .filter-options{border-top:0}
+.results-options{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 0;font-size:13px;color:var(--ink-2)}
+.results-options button{min-height:44px;display:flex;align-items:center;gap:6px;color:var(--accent);font-weight:650}
+.results-options button:before{content:"";width:13px;height:13px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line-strong)}
+.results-options button[aria-pressed="true"]:before{background:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),inset 0 0 0 3px var(--surface)}
+.tool-panel .filter-options{padding-block:6px 10px;border-top:0;border-bottom:1px solid var(--line)}
+.standings-bar,.standings-filters{display:flex;align-items:center;gap:8px;padding:8px 12px}
+.standings-filters{padding-top:0}
+.standings-picker{flex:1;min-width:0;position:relative}
+.standings-picker::after{content:"";position:absolute;pointer-events:none;right:14px;top:calc(50% - 6px);
+  width:7px;height:7px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.standings-picker select{-webkit-appearance:none;appearance:none;width:100%;height:44px;border:1px solid var(--line);
+  border-radius:9px;padding:0 30px 0 10px;background:var(--surface-2);color:var(--ink);font:650 16px var(--display)}
+.standings-filters select{font-weight:500}
+.standings-bar>span{flex:none;font-size:13px;color:var(--muted)}
+.standings-scroll{max-height:min(58vh,560px);max-height:min(58svh,560px);overflow:auto;overscroll-behavior:contain}
+.league-table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.league-table :is(th,td){text-align:right;border-top:1px solid var(--line);padding:8px 6px;white-space:nowrap}
+.league-table thead th{position:sticky;top:0;z-index:1;background:var(--surface-2);color:var(--ink-2);font-size:13px;font-weight:650}
+.league-table :is(th,td):first-child{width:36px;text-align:center;color:var(--muted)}
+.league-table :is(th,td):nth-child(2){text-align:left;white-space:normal;overflow-wrap:anywhere}
+.league-table :is(th,td):nth-child(3){width:42px}
+.league-table :is(th,td):nth-child(4){width:86px}
+.league-table :is(th,td):last-child{width:60px;padding-right:14px;font-weight:700}
+.league-table tbody th{font-weight:550;line-height:1.25}
+.league-table .following{background:var(--accent-soft);color:var(--accent)}
+.league-table .following th{font-weight:750}
+.standings-note{margin:0;padding:8px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.standing-team{display:flex;align-items:center;min-height:22px}
+.standing-team .g-logo{margin-right:8px}
+.standings-scroll:focus-visible{outline-offset:-3px}
 .tool-panel .results-in{padding:14px 12px 2px}
 .tool-panel .races-in{padding:12px}
 .tool-empty{padding:15px;font-size:12.5px;color:var(--muted)}
@@ -673,6 +700,7 @@ a.news-head:hover{color:var(--accent);text-decoration:underline}
 .home-race-option{flex:none;max-width:230px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:11px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-race-option[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 @media (max-width:760px){
+  .tool-strip.many{grid-template-columns:1fr .86fr 1.28fr .86fr}
   .tool-btn{align-items:center;min-height:44px;padding:5px 2px;white-space:nowrap}
   .tool-label{font-size:14px;gap:4px}
   .tool-long,.tool-state{display:none}
@@ -688,6 +716,9 @@ a.news-head:hover{color:var(--accent);text-decoration:underline}
   .topbar-in .eye{width:17px;height:17px}
 }
 @media (max-width:359px){
+  .standings-bar,.standings-filters{padding-inline:6px;gap:4px}
+  .standings-picker select{padding:0 21px 0 6px}
+  .standings-picker::after{right:8px}
   .tool-strip.many{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tool-strip.many .tool-btn:nth-child(2n){border-right:none}
   .tool-strip.many .tool-btn:nth-child(n+3){border-top:1px solid var(--line)}
@@ -826,6 +857,12 @@ a.news-head:hover{color:var(--accent);text-decoration:underline}
    the same content and merely a longer page. */
 .race-card:has(.race-more[aria-pressed="true"]) .race-rows{max-height:min(58vh,520px);overflow-y:auto}
 @media (max-width:520px){
+  .league-table :is(th,td){padding:7px 3px}
+  .league-table :is(th,td):first-child{width:27px}
+  .league-table :is(th,td):nth-child(3){width:31px}
+  .league-table :is(th,td):nth-child(4){width:75px}
+  .league-table :is(th,td):last-child{width:47px;padding-right:9px}
+  .standing-team .g-logo{margin-right:5px}
   .race-figs{font-size:9.5px}
   .race-scope{margin-left:0;width:100%;order:3}
   /* Streak and form are the first things to go when there is no room.
@@ -8077,6 +8114,10 @@ let rightsOpen = false, filtersOpen = false;
    that key is not a value this build wrote. */
 const RESULTS_OPEN_KEY = "gdn.results.open";
 let resultsOpen = LS.get(RESULTS_OPEN_KEY, false) === true;
+let allResultSports = false, standingsOpen = false;
+const STANDINGS_LEAGUE_KEY = "gdn.standings.league";
+let standingsChoice = LS.get(STANDINGS_LEAGUE_KEY, "");
+let standingsConference = "", standingsDivision = "";
 /* Team news starts closed on every visit and asks for nothing until it
    is opened, so someone who never opens it costs ESPN and the news
    function no requests at all. */
@@ -8640,12 +8681,12 @@ let SPOILED = new Set();
    almost always something back there, and a record that never appears is
    not a spoiler rule but a missing feature. */
 const RESULTS_DAYS = 3;
-function spoiledTeams(now){
+function spoiledTeams(now, games=myGames()){
   const out = new Set();
   if(showScores) return out;
   const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
   const from = midnight.getTime() - RESULTS_DAYS * DAY;
-  for(const g of myGames()){
+  for(const g of games){
     if(g.start < from) continue;
     /* Only a team fixture carries a record to give away. Tennis has no
        team ids at all, a race has no opponent, and rugby's nations have
@@ -8678,12 +8719,12 @@ function spoiledTeams(now){
    it is the row the person chose not to look at, and blanking it would
    say something about it. */
 let SPOILED_PLAYERS = new Map();
-function spoiledPlayers(now){
+function spoiledPlayers(now, games=myGames()){
   const out = new Map();
   if(showScores) return out;
   const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
   const from = midnight.getTime() - RESULTS_DAYS * DAY;
-  for(const g of myGames()){
+  for(const g of games){
     if(!g.tennis || !g.match) continue;
     if(g.start < from) continue;
     if(revealed.has(g.id)) continue;
@@ -10133,7 +10174,7 @@ function welcomeBanner(){
 function renderFilters(){
   const compact=arguments[0];
   const comps = myComps();
-  if(comps.length<2) return "";
+  if(comps.length<2 && !(compact && comps.length && hiddenComps.has(comps[0]))) return "";
   const allHidden = comps.every(c=>hiddenComps.has(c));
   const shown = comps.filter(c=>!hiddenComps.has(c)).length;
   const state = allHidden ? "None showing" : shown===comps.length ? "All "+comps.length+" showing" : shown+" of "+comps.length+" showing";
@@ -10146,7 +10187,7 @@ function renderFilters(){
     + '<button class="fchip fchip-all" id="compsAll" data-comps-all="'+(allHidden ? "show" : "clear")+'">'
     + (allHidden ? "Show all" : "Clear all") + '</button>'
     + '</div>';
-  if(compact) return options;
+  if(compact) return '<div role="group" aria-label="Sports on the schedule and in results">'+options+'</div>';
   return '<details class="filters"'+(filtersOpen?' open':'')+'><summary>'
     + '<span class="lbl">Competitions</span><span class="filter-state">'+state+'</span>'
     + '<span class="filter-action" aria-hidden="true"><span class="when-closed">Change</span><span class="when-open">Done</span></span>'
@@ -10239,24 +10280,24 @@ function servicesHint(){
 }
 
 /* ---------- results that already happened ---------- */
-function renderResults(now, todayKey, compact){
+function renderResults(now, todayKey, compact, games=myGames()){
   // Nothing followed yet: an empty results panel would say nothing useful,
   // and the welcome banner already explains what to do.
   if(!selected.size
     && (typeof raceIncluded === "undefined" || !raceIncluded.size)
     && (typeof tennisTours === "undefined" || !tennisTours.size)
     && (typeof rugbyOn === "undefined" || !rugbyOn())) return "";
-  const midnight = new Date(); midnight.setHours(0,0,0,0);
+  const midnight = new Date(now); midnight.setHours(0,0,0,0);
   // whole calendar days, so a day never appears half-shown. The same
   // three days spoiledTeams reads, from the same constant, so the games
   // that can suppress a record are exactly the ones that can be revealed.
   const from = midnight.getTime() - RESULTS_DAYS*DAY;
   // Only real fixtures can be results.
   // a finished stage has no scoreline, so races don't belong in results
-  const past = myGames().filter(g=>g.start>=from && g.start<midnight.getTime()
+  const past = games.filter(g=>g.start>=from && g.start<midnight.getTime()
     && (g.listed || g.espn) && !g.event).sort((a,b)=>b.start-a.start);
   if(!past.length){
-    if(compact) return '<div class="tool-empty">No confirmed fixtures for your teams in the last three days. Real fixtures appear here as soon as the feed covers them.</div>';
+    if(compact) return '<div class="tool-empty">No results for these sports in the last three days.</div>';
     return '<details class="results"'+(resultsOpen?" open":"")+'>'
       + '<summary>Recent results<span class="conf-note">last 3 days &middot; nothing confirmed</span></summary>'
       + '<div class="results-in"><div class="note">No confirmed fixtures for your teams in the last three days. '
@@ -10761,8 +10802,7 @@ function newsSpoilFrom(now){
   if(showScores) return out;
   const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
   const from = midnight.getTime() - RESULTS_DAYS * DAY;
-  /* Every followed game, including one in a competition hidden through
-     All sports: hiding its fixtures is not a wish to be told its result. */
+  /* A result can be hidden in the schedule and still appear in All results. */
   for(const g of GAMES.filter(isMine)){
     if(g.start < from || g.start > now) continue;
     if(g.tennis || g.event || g.rugby || revealed.has(g.id)) continue;
@@ -10864,17 +10904,153 @@ function renderNews(now){
     + '<div class="news-note">Headlines from ESPN. Each one opens the story on ESPN.</div></div>';
 }
 
+/* One competition's full tables. A division's games-behind figure has
+   a different leader in each division, so it cannot rank a conference.
+   Keep the published order within a single table. Across groups rank
+   on points or winning percentage and share places on exact ties. */
+function leagueTable(groups, conference = "", division = ""){
+  const comp = groups.length ? groups[0].comp : "";
+  const byPct = ["NBA","NFL","MLB"].includes(comp);
+  const sections = groups.map(group => {
+    const name = (group.scope || "").replace(/ (Division|Conference)$/i, "")
+      .replace(/^American League /, "AL ").replace(/^National League /, "NL ");
+    let side = "";
+    if(comp === "NHL" || comp === "NBA"){
+      /* Central is in the West in hockey and in the East in basketball. */
+      const east = comp === "NHL" ? ["Atlantic","Metropolitan"] : ["Atlantic","Central","Southeast"];
+      const west = comp === "NHL" ? ["Central","Pacific"] : ["Northwest","Pacific","Southwest"];
+      if(east.includes(name)) side = "Eastern";
+      if(west.includes(name)) side = "Western";
+    } else if(comp === "NFL" && /^(AFC|NFC) /.test(name)) side = name.split(" ")[0];
+    else if(comp === "MLB" && /^(AL|NL) /.test(name)) side = name.startsWith("AL ") ? "American League" : "National League";
+    else if(comp === "MLS") side = name;
+    return {group, side, division:group.kind === "division" ? name : ""};
+  });
+  const conferences = [...new Set(sections.map(s => s.side).filter(Boolean))];
+  if(!conferences.includes(conference)) conference = "";
+  const within = sections.filter(s => !conference || s.side === conference);
+  const divisions = within.map(s => s.division).filter(Boolean);
+  if(!divisions.includes(division)) division = "";
+  const chosen = within.filter(s => !division || s.division === division);
+
+  function metric(row){
+    if(comp === "NHL"){
+      if(!Number.isFinite(row.w) || !Number.isFinite(row.otl)) return null;
+      return 2 * row.w + row.otl;
+    }
+    if(!byPct) return Number.isFinite(row.pts) ? row.pts : null;
+    const ties = row.d == null ? 0 : row.d;
+    if(![row.w,row.l,ties].every(Number.isFinite)) return null;
+    const played = row.w + row.l + ties;
+    return played ? (row.w + ties / 2) / played : null;
+  }
+  const entries = chosen.flatMap(s => s.group.rows.map(row => ({row, score:metric(row)})));
+  const localOrder = chosen.length === 1 && entries.every(e => Number.isInteger(e.row.pos) && e.row.pos > 0);
+  if(localOrder) entries.sort((a,b) => a.row.pos - b.row.pos);
+  else entries.sort((a,b) => {
+    if(a.score == null || b.score == null) return Number(a.score == null) - Number(b.score == null);
+    return b.score - a.score;
+  });
+  let place;
+  const rows = entries.map(({row,score}, index) => {
+    if(index === 0 || score !== entries[index-1].score) place = index+1;
+    const pos = localOrder ? row.pos : score == null ? "—" : place;
+    const value = score == null ? "—" : byPct ? score.toFixed(3).replace(/^0/, "") : score;
+    return {...row, pos, value};
+  });
+  return {rows, conferences, divisions, conference, division};
+}
+
+/* The full tables feed contains every team. A wildcard race can omit
+   division leaders and must never be used to fill a missing league. */
+const LEAGUE_SIZES = {NHL:32, NBA:30, NFL:32, MLB:30, MLS:30, EPL:20, LALIGA:20, SERIEA:20, BUNDES:18, LIGUE1:18, UCL:36};
+function completeLeague(comp, groups){
+  const rows = groups.flatMap(g=>g.rows);
+  if(rows.length !== LEAGUE_SIZES[comp] || groups.some(g=>g.season !== groups[0].season)) return false;
+  if(rows.some(r=>!r || !r.tid || !r.name) || new Set(rows.map(r=>String(r.tid))).size !== rows.length) return false;
+  /* ESPN still returns the completed league table during the knockout
+     rounds. Its scope and the games played tell us when to retire it. */
+  if(comp==="UCL") return groups.length===1 && groups[0].kind==="table"
+    && /^league phase$/i.test(String(groups[0].scope || "").trim())
+    && rows.every(r=>Number.isInteger(r.gp) && r.gp>=0 && r.gp<=8)
+    && rows.some(r=>r.gp>0) && rows.some(r=>r.gp<8);
+  return true;
+}
+function standingsState(){
+  const leagues=new Map();
+  for(const comp of Object.keys(LEAGUE_SIZES)){
+    const groups=TABLES.filter(g=>g.comp===comp);
+    if(groups.length && completeLeague(comp,groups)) leagues.set(comp,groups);
+  }
+  const followed=Array.from(selected,id=>TEAMS[id]?.home).find(c=>leagues.has(c));
+  const comp=leagues.has(standingsChoice) ? standingsChoice : followed || leagues.keys().next().value;
+  return {leagues,comp,text:!showScores ? "Scores hidden" : comp ? COMPS[comp].name : "No current tables"};
+}
+function standingsSelect(kind, label, values, chosen, all){
+  if(!values.length) return "";
+  const options=values.map(v=>{
+    const name=v==="American League"?"AL":v==="National League"?"NL":v;
+    return '<option value="'+esc(v)+'"'+(v===chosen?' selected':'')
+      + (name!==v?' aria-label="'+esc(v)+'"':'')+'>'+esc(name)+'</option>';
+  });
+  return '<label class="standings-picker"><select id="standings-'+kind+'" data-standings-'+kind+' aria-label="'+esc(label)+'">'
+    + '<option value="">'+esc(all)+'</option>'+options.join("")+'</select></label>';
+}
+function renderStandings(state){
+  if(!showScores) return '<div class="tool-empty">Turn on scores to see league standings.</div>';
+  const {leagues,comp}=state;
+  if(!comp) return '<div class="tool-empty" role="status">'+(liveMode===null ? 'Loading standings…' : 'No current league tables are available.')+'</div>';
+  const groups=leagues.get(comp);
+  const table=leagueTable(groups,standingsConference,standingsDivision);
+  const option=c=>'<option value="'+c+'"'+(c===comp?' selected':'')+'>'+esc(COMPS[c].name)+'</option>';
+  const keys=[...leagues.keys()], soccer=keys.filter(c=>SOCCER[c]);
+  const picker='<div class="standings-bar"><label class="standings-picker"><select id="standings-league" data-standings-league aria-label="League">'
+    + keys.filter(c=>!SOCCER[c]).map(option).join("")
+    + (soccer.length ? '<optgroup label="Soccer">'+soccer.map(option).join("")+'</optgroup>' : '')
+    + '</select></label><span aria-live="polite">'+table.rows.length+' teams</span></div>';
+  const filters=standingsSelect("conference",comp==="MLB"?"Baseball league":"Conference",table.conferences,table.conference,comp==="MLB"?"Both leagues":"League-wide")
+    + standingsSelect("division","Division",table.divisions,table.division,"All divisions");
+  const points=comp==="NHL" || SOCCER[comp];
+  const rec=comp==="NHL"?"W-L-OT":comp==="MLS"?"W-L-D":SOCCER[comp]?"W-D-L":comp==="NFL"?"W-L-T":"W-L";
+  const title=[COMPS[comp].name,table.conference,table.division].filter(Boolean).join(" · ");
+  const body=table.rows.map(r=>{
+    const id=r.id || feedKey(comp,{abbr:r.abbr,name:r.name}), team=TEAMS[id];
+    const name=team ? fullName(team) : r.name;
+    const mine=selected.has(id);
+    const record=comp==="NFL" && r.w!=null && r.l!=null ? [r.w,r.l,r.d||0].join("-") : recordText(r,groups[0]);
+    return '<tr'+(mine?' class="following"':'')+'><td>'+esc(r.pos)+'</td>'
+      + '<th scope="row"><span class="standing-team">'+logoHtml(team,22)
+      + '<span>'+esc(name)+(mine?'<span class="vh"> (followed)</span>':'')+'</span></span></th>'
+      + '<td>'+esc(r.gp??"—")+'</td><td>'+esc(record||"—")+'</td><td>'+esc(r.value)+'</td></tr>';
+  }).join("");
+  const note=groups.length>1 && !table.division && !(comp==="MLS" && table.conference)
+    ? '<p class="standings-note">Ranked by '+(points?"points":"win percentage")+'. Tied teams share a place.</p>' : "";
+  return picker+(filters?'<div class="standings-filters">'+filters+'</div>':'')
+    + '<div class="standings-scroll" id="standings-scroll" tabindex="0" role="region" aria-label="'+esc(title)+' standings">'
+    + '<table class="league-table" aria-label="'+esc(title)+'"><thead><tr>'
+    + '<th scope="col" aria-label="Rank">#</th><th scope="col">Team</th><th scope="col" aria-label="Games played">GP</th>'
+    + '<th scope="col">'+rec+'</th><th scope="col">'+(points?"Pts":"PCT")+'</th></tr></thead>'
+    + '<tbody>'+body+'</tbody></table>'+note+'</div>';
+}
+function resetStandingsFilters(){
+  standingsConference="";
+  standingsDivision="";
+}
+
 function homeFilterState(){
   const comps=myComps();
-  if(comps.length<2) return null;
+  if(!comps.length) return null;
   const shown=comps.filter(c=>!hiddenComps.has(c)).length;
   return {shown, total:comps.length, text:shown===comps.length ? comps.length+" sports" : shown+" of "+comps.length+" sports"};
+}
+function resultGames(){
+  return resultsOpen && allResultSports ? GAMES.filter(isMine) : myGames();
 }
 function homeResultsState(now){
   if(!selected.size && !raceIncluded.size && !tennisTours.size && !rugbyOn()) return null;
   const midnight=new Date(now); midnight.setHours(0,0,0,0);
   const from=midnight.getTime()-RESULTS_DAYS*DAY;
-  const past=myGames().filter(g=>g.start>=from && g.start<midnight.getTime()
+  const past=resultGames().filter(g=>g.start>=from && g.start<midnight.getTime()
     && (g.listed || g.espn) && !g.event);
   const scored=past.filter(g=>stateOf(g,now).score).length;
   return {past, text:past.length ? past.length+" game"+(past.length===1?"":"s")
@@ -10897,8 +11073,10 @@ function homeRaceState(now){
   return {cards, text:raceShort(cards[0])+(cards.length>1 ? " \u00b7 +"+(cards.length-1) : "")};
 }
 function toggleHomeTool(kind){
-  const was = kind==="filters" ? filtersOpen : kind==="races" ? racesOpen : kind==="news" ? newsOpen : resultsOpen;
-  filtersOpen=kind==="filters" && !was;
+  const was = kind==="standings" ? standingsOpen : kind==="races" ? racesOpen : kind==="news" ? newsOpen : resultsOpen;
+  standingsOpen=kind==="standings" && !was;
+  resetStandingsFilters();
+  allResultSports=false;
   racesOpen=kind==="races" && !was;
   resultsOpen=kind==="results" && !was;
   newsOpen=kind==="news" && !was;
@@ -10907,36 +11085,35 @@ function toggleHomeTool(kind){
 }
 function renderHomeTools(now,todayKey){
   const filter=homeFilterState(), race=homeRaceState(now), results=homeResultsState(now), news=homeNewsState();
+  const standings=standingsState();
   const tools=[];
-  if(filter) tools.push({kind:"filters",label:"All sports",state:filter.text,open:filtersOpen});
+  if(results) tools.push({kind:"results",label:"Results",state:results.text,open:resultsOpen});
   if(race) tools.push({kind:"races",label:"In the Race",state:race.text,open:racesOpen});
-  if(results) tools.push({kind:"results",label:"Recent results",state:results.text,open:resultsOpen});
+  tools.push({kind:"standings",label:"Standings",state:standings.text,open:standingsOpen});
   if(news) tools.push({kind:"news",label:"Team news",state:news.text,open:newsOpen});
-  if(!tools.length) return "";
   /* Old builds allowed results and races to be remembered open together.
      Pick one deterministically on the first render; every new press uses
      toggleHomeTool and therefore keeps the surface single-panel. */
-  const open=tools.find(t=>t.kind==="filters"&&t.open)
-    || tools.find(t=>t.kind==="races"&&t.open)
-    || tools.find(t=>t.kind==="results"&&t.open)
-    || tools.find(t=>t.kind==="news"&&t.open);
+  const open=tools.find(t=>t.open);
   /* Asked for only while the panel is open. loadNews does nothing unless
      a followed team's news is missing or over half an hour old, so the
      redraw it ends with cannot start another round. */
   if(open && open.kind==="news") queueMicrotask(()=>{ loadNews(); });
   const filtered=filter && filter.shown<filter.total;
-  const short={filters:filtered?"Filtered":"Sports",races:"Race",results:"Results",news:"News"};
-  if(filtered) tools.find(t=>t.kind==="filters").label="Filtered sports";
-  const buttons=tools.map(t=>'<button class="tool-btn'+(t.kind==="filters"&&filtered?' filtered':'')+'" data-home-tool="'+t.kind+'" aria-expanded="'+(!!open&&open.kind===t.kind)+'"'
+  const short={results:"Results",races:"Race",standings:"Standings",news:"News"};
+  if(filtered && results) tools[0].state+=" · "+filter.text;
+  const buttons=tools.map(t=>'<button class="tool-btn'+(t.kind==="results"&&filtered?' filtered':'')+'" data-home-tool="'+t.kind+'" aria-expanded="'+(open===t)+'"'
       + ' aria-label="'+esc(t.label+", "+t.state)+'">'
       + '<span class="tool-label"><span class="tool-long">'+t.label+'</span><span class="tool-short">'+short[t.kind]+'</span><span class="picker-chevron" aria-hidden="true"></span></span>'
       + '<span class="tool-state">'+esc(t.state)+'</span></button>').join("");
   let panel="";
   if(open){
-    const inside=open.kind==="filters" ? renderFilters(true)
+    const inside=open.kind==="standings" ? renderStandings(standings)
       : open.kind==="races" ? renderRaces(now,true)
       : open.kind==="news" ? renderNews(now)
-      : renderResults(now,todayKey,true);
+      : '<div class="results-options"><span>Last '+RESULTS_DAYS+' days</span>'
+        + (filtered ? '<button id="allResults" aria-pressed="'+allResultSports+'">All results</button>' : '')
+        + '</div>'+renderFilters(true)+renderResults(now,todayKey,true,resultGames());
     panel='<div class="tool-panel" data-tool-panel="'+open.kind+'">'+inside+'</div>';
   }
   return '<section class="home-tools" aria-label="Schedule controls"><div class="tool-strip'+(tools.length>3?" many":"")+'" style="--tool-count:'+tools.length+'">'
@@ -10945,24 +11122,16 @@ function renderHomeTools(now,todayKey){
 
 function renderList(now, todayKey){
   const start = new Date(); start.setHours(0,0,0,0);
-  const games = myGames().filter(g=>g.start>=start.getTime() && g.start<start.getTime()+DAY*160
-    && (g.start > now - 4*3600000 || g.listed || g.espn));
-  /* One reading order, whether or not there is anything scheduled: what
-     you set up, then what already happened, then what is on.
-
-     Recent results sits above the schedule but arrives collapsed, so it
-     costs one line rather than a screenful.
-
-     In the Race sits under it and arrives collapsed too. It is context
-     rather than an answer, and context does not get to stand between
-     someone and tonight's game: shut, it is one row saying where your
-     clubs stand, and opening it is a choice. Putting it below meant
-     scrolling past every fixture in the window to see last night's
-     score, which is the thing people check first in the morning. The
-     rights table and the data note stay at the bottom: reference, not
-     answer. */
+  const inWindow = g=>g.start>=start.getTime() && g.start<start.getTime()+DAY*160
+    && (g.start > now - 4*3600000 || g.listed || g.espn);
+  const games = myGames().filter(inWindow);
+  /* Keep the same panels available even when the schedule is empty. */
   if(!games.length){
-    return welcomeBanner() + renderHomeTools(now,todayKey) + emptyState();
+    const header=welcomeBanner() + renderHomeTools(now,todayKey);
+    if(hiddenComps.size && GAMES.some(g=>hiddenComps.has(g.comp) && isMine(g) && inWindow(g)))
+      return header+'<div class="empty"><b>Games hidden by your filters</b>'
+        + '<button class="icon-btn" data-comps-all="show">Show all sports</button></div>';
+    return header + emptyState();
   }
   let out = welcomeBanner() + renderHomeTools(now,todayKey);
   let tennisHelp=tennisNote();
@@ -11499,10 +11668,16 @@ function render(){
     : null;
   /* Decided once, before anything is drawn, so every row of the board
      agrees about which records are being held back. */
-  SPOILED = spoiledTeams(now);
-  SPOILED_PLAYERS = spoiledPlayers(now);
+  const protectedGames=showScores ? [] : resultGames();
+  SPOILED = spoiledTeams(now,protectedGames);
+  SPOILED_PLAYERS = spoiledPlayers(now,protectedGames);
+  const priorTable=main.querySelector("#standings-scroll");
+  const priorScroll=priorTable?.scrollTop || 0;
   main.classList.toggle("has-services",services.size>0);
   main.innerHTML = view==="list"?renderList(now,todayKey):renderCalendar(now,todayKey);
+  const nextTable=main.querySelector("#standings-scroll");
+  if(priorTable && nextTable && priorTable.getAttribute("aria-label")===nextTable.getAttribute("aria-label"))
+    nextTable.scrollTop=priorScroll;
   if(focusKey){
     const [kind, val] = [focusKey.slice(0, focusKey.indexOf(":")), focusKey.slice(focusKey.indexOf(":")+1)];
     const attr = {day:"data-day", alert:"data-alert", comp:"data-comp",
@@ -11759,9 +11934,24 @@ document.getElementById("main").addEventListener("click",function(e){
   const row = e.target.closest(".game[data-game-id]");
   if(row) openGame(row.getAttribute("data-game-id"), row.querySelector("[data-open]") || row);
 });
+document.getElementById("main").addEventListener("change",e=>{
+  const el=e.target;
+  if(el.matches("[data-standings-league]")){
+    standingsChoice=el.value;
+    LS.set(STANDINGS_LEAGUE_KEY,standingsChoice);
+    resetStandingsFilters();
+  } else if(el.matches("[data-standings-conference]")){
+    standingsConference=el.value;
+    standingsDivision="";
+  } else if(el.matches("[data-standings-division]")){
+    standingsDivision=el.value;
+  } else return;
+  render();
+});
 document.getElementById("main").addEventListener("click",function(e){
   const home=e.target.closest("[data-home-tool]");
   if(home){ toggleHomeTool(home.getAttribute("data-home-tool")); render(); return; }
+  if(e.target.closest("#allResults")){ allResultSports=!allResultSports; render(); return; }
   const raceChoice=e.target.closest("[data-race-select]");
   if(raceChoice){ raceSelected=raceChoice.getAttribute("data-race-select"); racesOpen=true; render(); return; }
   const rev=e.target.closest("[data-reveal]"); if(rev){ revealed.add(rev.getAttribute("data-reveal")); render(); return; }
@@ -11795,8 +11985,8 @@ document.getElementById("main").addEventListener("click",function(e){
   const ta=e.target.closest("[data-tennis-all]");
   if(ta){ tennisAll = ta.getAttribute("data-tennis-all")==="all"; persist(); render(); return; }
   const ca=e.target.closest("[data-comps-all]");
-  if(ca){ setAllComps(ca.getAttribute("data-comps-all")==="clear"); persist(); render(); return; }
-  const cp=e.target.closest("[data-comp]"); if(cp){ const id=cp.getAttribute("data-comp"); hiddenComps.has(id)?hiddenComps.delete(id):hiddenComps.add(id); persist(); render(); return; }
+  if(ca){ allResultSports=false; setAllComps(ca.getAttribute("data-comps-all")==="clear"); persist(); render(); return; }
+  const cp=e.target.closest("[data-comp]"); if(cp){ allResultSports=false; const id=cp.getAttribute("data-comp"); hiddenComps.has(id)?hiddenComps.delete(id):hiddenComps.add(id); persist(); render(); return; }
   const day=e.target.closest("[data-day]"); if(day){ selDay=day.getAttribute("data-day"); render(); return; }
   if(e.target.closest("#prevMonth")){ calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1); render(); return; }
   if(e.target.closest("#nextMonth")){ calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1); render(); return; }

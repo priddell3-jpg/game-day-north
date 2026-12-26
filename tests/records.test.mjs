@@ -518,7 +518,7 @@ test("a finished game older than the board cannot suppress anything", () => {
 test("the spoiler rule and Recent results read the same three days from one constant", () => {
   const { RESULTS_DAYS } = rowHarness();
   assert.equal(RESULTS_DAYS, 3);
-  const spoil = /function spoiledTeams\(now\)\{[\s\S]*?\n\}/.exec(SRC)[0];
+  const spoil = /function spoiledTeams\(now, games=myGames\(\)\)\{[\s\S]*?\n\}/.exec(SRC)[0];
   assert.match(spoil, /RESULTS_DAYS \* DAY/, "the set reaches as far as the panel does");
   const results = /function renderResults\([\s\S]*?\n\}/.exec(SRC)[0];
   assert.match(results, /RESULTS_DAYS\*DAY/, "and the panel reaches as far as the set does");

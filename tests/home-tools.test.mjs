@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { styleText, ruleFor } from "./helpers/page.mjs";
+import { loadFromPage, styleText, ruleFor } from "./helpers/page.mjs";
 
 const SRC = readFileSync(new URL("../src/page.html", import.meta.url), "utf8");
 const CSS = styleText();
@@ -50,13 +50,14 @@ test("What's On is shaded as a distinct region in the normal view", () => {
 test("the home strip adapts to the controls that actually exist", () => {
   const at = SRC.indexOf("function renderHomeTools");
   const body = SRC.slice(at, SRC.indexOf("function renderList", at));
-  assert.match(body, /if\(filter\) tools\.push/);
+  assert.deepEqual([...body.matchAll(/tools\.push\(\{kind:"(\w+)"/g)].map(m=>m[1]), ["results","races","standings","news"]);
   assert.match(body, /if\(race\) tools\.push/);
   assert.match(body, /if\(results\) tools\.push/);
   assert.match(body, /--tool-count:'\+tools\.length/);
-  assert.match(body, /kind:"filters",label:"All sports"/);
+  assert.match(body, /kind:"standings",label:"Standings"/);
+  assert.match(body, /renderFilters\(true\).*renderResults\(/);
   assert.match(body, /kind:"races",label:"In the Race"/);
-  assert.match(body, /kind:"results",label:"Recent results"/);
+  assert.match(body, /kind:"results",label:"Results"/);
 });
 
 test("no active race means no race control", () => {
@@ -79,10 +80,12 @@ test("multiple races get a compact selector and a plus count", () => {
   assert.match(races, /raceCardHtml\(chosen, now\)/);
 });
 
-test("opening one home control closes the other two and remembers race/results", () => {
+test("opening one home control closes the other panels and remembers race/results", () => {
   const at = SRC.indexOf("function toggleHomeTool");
   const body = SRC.slice(at, SRC.indexOf("function renderHomeTools", at));
-  assert.match(body, /filtersOpen=kind==="filters" && !was/);
+  assert.match(body, /standingsOpen=kind==="standings" && !was/);
+  assert.match(body, /resetStandingsFilters\(\)/);
+  assert.match(body, /newsOpen=kind==="news" && !was/);
   assert.match(body, /racesOpen=kind==="races" && !was/);
   assert.match(body, /resultsOpen=kind==="results" && !was/);
   assert.match(body, /LS\.set\(RACES_OPEN_KEY,racesOpen\)/);
@@ -110,4 +113,20 @@ test("live emphasis is strongest in What's On and quiet in the full card", () =>
   const game = ruleFor(CSS, ".game.is-live");
   assert.match(game, /var\(--live-soft\) 34%/);
   assert.match(game, /border-left-color:transparent/);
+});
+
+test("a schedule hidden by sport filters has a way back even with Results closed", () => {
+  const now=Date.now();
+  const render=(mine, day)=>{
+    const {renderList}=loadFromPage(["renderList"],`
+      const DAY=86400000, hiddenComps=new Set(["NHL"]);
+      const GAMES=[{comp:"NHL",start:${now}+DAY*${day},listed:true}];
+      const myGames=()=>[], isMine=()=>${mine};
+      const welcomeBanner=()=>"", renderHomeTools=()=>"tools", emptyState=()=>"empty";
+    `);
+    return renderList(now, "today");
+  };
+  assert.match(render(true,1),/data-comps-all="show">Show all sports/);
+  assert.equal(render(false,1),"toolsempty","another team's schedule is not recoverable by clearing filters");
+  assert.equal(render(true,-1),"toolsempty","there is only history to show");
 });
