@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Which of your teams are playing, and which Canadian service each game is on.">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Zt2iZCXKDcp4TVwtWiRpCg9wcHr3RR1gs8LrKeWGFD0='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data: https://a.espncdn.com; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EFsmPdNNY3A17t+ewTxJmpSe4GfUyzflwsRk7hhV5wk='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://game-day-north.vercel.app https://site.api.espn.com https://api.wr-rims-prod.pulselive.com; img-src 'self' data: https://a.espncdn.com; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
 <meta property="og:title" content="Is It On?">
 <meta property="og:description" content="Multi-team game tracker for Canada — fixtures, where to watch, and scores you can hide.">
 </head>
@@ -11934,20 +11934,35 @@ document.getElementById("main").addEventListener("click",function(e){
   const row = e.target.closest(".game[data-game-id]");
   if(row) openGame(row.getAttribute("data-game-id"), row.querySelector("[data-open]") || row);
 });
-document.getElementById("main").addEventListener("change",e=>{
-  const el=e.target;
-  if(el.matches("[data-standings-league]")){
-    standingsChoice=el.value;
-    LS.set(STANDINGS_LEAGUE_KEY,standingsChoice);
-    resetStandingsFilters();
-  } else if(el.matches("[data-standings-conference]")){
-    standingsConference=el.value;
-    standingsDivision="";
-  } else if(el.matches("[data-standings-division]")){
-    standingsDivision=el.value;
-  } else return;
-  render();
-});
+function bindStandingsPickers(main){
+  // Track the input per control so an attached keyboard still works on a phone.
+  const touch = new WeakMap();
+  function rememberInput(e){
+    if(e.target.matches(".standings-picker select"))
+      touch.set(e.target, e.pointerType==="touch" || e.pointerType==="pen");
+  }
+  main.addEventListener("pointerdown",rememberInput);
+  main.addEventListener("keydown",rememberInput);
+  main.addEventListener("change",e=>{
+    const el=e.target;
+    if(el.matches("[data-standings-league]")){
+      standingsChoice=el.value;
+      LS.set(STANDINGS_LEAGUE_KEY,standingsChoice);
+      resetStandingsFilters();
+    } else if(el.matches("[data-standings-conference]")){
+      standingsConference=el.value;
+      standingsDivision="";
+    } else if(el.matches("[data-standings-division]")){
+      standingsDivision=el.value;
+    } else return;
+    // Dismiss before render() captures focus. Refocusing the replacement
+    // select in the same gesture can reopen the iPhone picker.
+    if(touch.get(el) ?? (window.GDNNative?.isNative || window.matchMedia("(pointer: coarse)").matches))
+      el.blur();
+    render();
+  });
+}
+bindStandingsPickers(document.getElementById("main"));
 document.getElementById("main").addEventListener("click",function(e){
   const home=e.target.closest("[data-home-tool]");
   if(home){ toggleHomeTool(home.getAttribute("data-home-tool")); render(); return; }

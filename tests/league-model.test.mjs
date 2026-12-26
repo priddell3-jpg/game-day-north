@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadFromPage } from "./helpers/page.mjs";
+import { declarationOf } from "../scripts/lib/page-code.mjs";
 
 const {leagueTable} = loadFromPage(["leagueTable"]);
 // This snapshot has a full season-matched table for every supported league, including MLB.
@@ -145,6 +146,53 @@ test("the picker includes unfollowed leagues, groups soccer and never uses the R
   const saved=panel("EPL"), chosen=saved.standingsState();
   assert.equal(chosen.comp,"EPL");
   assert.doesNotMatch(saved.renderStandings(chosen),/data-standings-conference|data-standings-division/);
+});
+
+function pick(kind, value, {native=false, coarse=false, input}={}){
+  const handlers={}, main={events:[],addEventListener:(type,fn)=>handlers[type]=fn};
+  const install=new Function("main","window",`
+    let standingsChoice="NHL", standingsConference="Western", standingsDivision="Central";
+    const STANDINGS_LEAGUE_KEY="gdn.standings.league";
+    const LS={set:(k,v)=>main[k]=v};
+    function render(){
+      main.events.push("render");
+      main.filters=[standingsChoice,standingsConference,standingsDivision];
+    }
+    ${declarationOf("resetStandingsFilters")}
+    ${declarationOf("bindStandingsPickers")}
+    bindStandingsPickers(main);
+  `);
+  install(main,{GDNNative:{isNative:native},matchMedia:()=>({matches:coarse})});
+  const target={
+    value, blur:()=>main.events.push("blur"),
+    matches:s=>kind!=="other" && (s===".standings-picker select" || s==="[data-standings-"+kind+"]")
+  };
+  if(input==="keyboard") handlers.keydown({target,key:"ArrowDown"});
+  else if(input) handlers.pointerdown({target,pointerType:input});
+  handlers.change({target});
+  return main;
+}
+
+test("touch selections dismiss the iPhone picker before render can restore focus", () => {
+  const league=pick("league","NBA",{native:true,input:"touch"});
+  assert.deepEqual(league.events,["blur","render"]);
+  assert.equal(league["gdn.standings.league"],"NBA");
+  assert.deepEqual(league.filters,["NBA","",""]);
+  const conference=pick("conference","Eastern",{input:"touch"});
+  assert.deepEqual(conference.events,["blur","render"]);
+  assert.deepEqual(conference.filters,["NHL","Eastern",""]);
+  const division=pick("division","Pacific",{input:"pen"});
+  assert.deepEqual(division.events,["blur","render"]);
+  assert.deepEqual(division.filters,["NHL","Western","Pacific"]);
+});
+
+test("native changes without pointer events dismiss, while keyboard focus is preserved", () => {
+  for(const device of [{native:true},{coarse:true}]){
+    assert.deepEqual(pick("league","EPL",device).events,["blur","render"]);
+    assert.deepEqual(pick("league","EPL",{...device,input:"keyboard"}).events,["render"]);
+  }
+  assert.deepEqual(pick("league","EPL",{}).events,["render"]);
+  assert.deepEqual(pick("other","",{native:true,input:"touch"}).events,[]);
 });
 
 test("a hidden score cannot leak through a standing, including team order", () => {
