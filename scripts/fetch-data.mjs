@@ -770,6 +770,34 @@ async function wikitextOf(title){
     return text;
   }catch(e){ return null; }
 }
+/* ============================================================
+   WORLD JUNIORS — one Wikipedia article, on every run, quick or full.
+
+   Asked before the cycling, whose run of articles uses up what Wikipedia
+   allows in a burst: asked after it, this answered HTTP 429 (27 Dec 2026).
+
+   Never fatal: a failed read keeps the rows from the previous file and
+   says so in counts.worldJuniorsProblems. See lib/world-juniors.mjs.
+   ============================================================ */
+let worldJuniorsOut = [], worldJuniorsProblems = [];
+const wjcYear = editionFor(now);
+if(wjcYear){
+  let parsed = null;
+  try{
+    const a = await wikiArticle(articleTitle(wjcYear));
+    /* The exact article or nothing: a redirect to another year's would
+       pass a looser check and publish the wrong tournament. */
+    if(!a) worldJuniorsProblems.push("the article could not be read (" + wikiError + ")");
+    else if(a.title !== articleTitle(wjcYear)) worldJuniorsProblems.push("the article answered as \"" + a.title + "\"");
+    else { parsed = parseWorldJuniors(a.text, wjcYear, now); worldJuniorsProblems.push(...parsed.problems); }
+  }catch(e){ worldJuniorsProblems.push(String(e && e.message || e)); }
+  worldJuniorsOut = rowsToKeep(parsed, previous && previous.worldJuniors, wjcYear);
+  if(!parsed || worldJuniorsOut !== parsed.games) worldJuniorsProblems.push("carrying the previous rows");
+  console.log("World Juniors (Wikipedia): " + worldJuniorsOut.length + " game(s), "
+    + worldJuniorsOut.filter(g => g.status === "final").length + " final");
+  worldJuniorsProblems.forEach(p => console.warn("  ! World Juniors: " + p));
+}
+
 const todayISO = new Date(now).toISOString().slice(0,10);
 const prevCycling = (previous && Array.isArray(previous.cycling)) ? previous.cycling : [];
 const cyclingOut = [];
@@ -1062,38 +1090,6 @@ try{
   if(prevCycling.length && !cyclingOut.length) cyclingOut.push(...prevCycling);
 }
 
-
-/* ============================================================
-   WORLD JUNIORS — one Wikipedia article, on every run, quick or full.
-
-   Never fatal: a failed read keeps the rows from the previous file and
-   says so in counts.worldJuniorsProblems. See lib/world-juniors.mjs.
-   ============================================================ */
-let worldJuniorsOut = [], worldJuniorsProblems = [];
-const wjcYear = editionFor(now);
-if(wjcYear){
-  let parsed = null;
-  try{
-    let a = await wikiArticle(articleTitle(wjcYear));
-    /* Asked last, after the cycling's run of articles, so a refusal here
-       is worth waiting out once. */
-    if(!a){
-      console.warn("  ! World Juniors: " + wikiError + ", asking once more");
-      await new Promise(res => setTimeout(res, 10000));
-      a = await wikiArticle(articleTitle(wjcYear));
-    }
-    /* The exact article or nothing: a redirect to another year's would
-       pass a looser check and publish the wrong tournament. */
-    if(!a) worldJuniorsProblems.push("the article could not be read (" + wikiError + ")");
-    else if(a.title !== articleTitle(wjcYear)) worldJuniorsProblems.push("the article answered as \"" + a.title + "\"");
-    else { parsed = parseWorldJuniors(a.text, wjcYear, now); worldJuniorsProblems.push(...parsed.problems); }
-  }catch(e){ worldJuniorsProblems.push(String(e && e.message || e)); }
-  worldJuniorsOut = rowsToKeep(parsed, previous && previous.worldJuniors, wjcYear);
-  if(!parsed || worldJuniorsOut !== parsed.games) worldJuniorsProblems.push("carrying the previous rows");
-  console.log("World Juniors (Wikipedia): " + worldJuniorsOut.length + " game(s), "
-    + worldJuniorsOut.filter(g => g.status === "final").length + " final");
-  worldJuniorsProblems.forEach(p => console.warn("  ! World Juniors: " + p));
-}
 
 /* ============================================================
    MEN'S INTERNATIONAL RUGBY UNION
