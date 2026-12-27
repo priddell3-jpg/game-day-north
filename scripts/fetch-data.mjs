@@ -48,6 +48,7 @@ import { normalizeTennis, normalizeRankings, KEEP_COMPLETED_DAYS as TENNIS_BACK_
 import { readRights, rightsProblems } from "./lib/rights.cjs";
 import { TEAM_LOGOS, logoPath } from "./lib/logos.mjs";
 import { stampChannels } from "./lib/channels.mjs";
+import { editionFor, articleTitle, parseWorldJuniors, rowsToKeep } from "./lib/world-juniors.mjs";
 
 /* Every club this build knows about, and every name each answers to.
    One committed file, shared with the page, so the two cannot drift —
@@ -1062,6 +1063,30 @@ try{
 
 
 /* ============================================================
+   WORLD JUNIORS — one Wikipedia article, on every run, quick or full.
+
+   Never fatal: a failed read keeps the rows from the previous file and
+   says so in counts.worldJuniorsProblems. See lib/world-juniors.mjs.
+   ============================================================ */
+let worldJuniorsOut = [], worldJuniorsProblems = [];
+const wjcYear = editionFor(now);
+if(wjcYear){
+  let parsed = null;
+  try{
+    const a = await wikiArticle(articleTitle(wjcYear));
+    /* The exact article or nothing: a redirect to another year's would
+       pass a looser check and publish the wrong tournament. */
+    if(!a || a.title !== articleTitle(wjcYear)) worldJuniorsProblems.push("the article could not be read");
+    else { parsed = parseWorldJuniors(a.text, wjcYear, now); worldJuniorsProblems.push(...parsed.problems); }
+  }catch(e){ worldJuniorsProblems.push(String(e && e.message || e)); }
+  worldJuniorsOut = rowsToKeep(parsed, previous && previous.worldJuniors, wjcYear);
+  if(!parsed || worldJuniorsOut !== parsed.games) worldJuniorsProblems.push("carrying the previous rows");
+  console.log("World Juniors (Wikipedia): " + worldJuniorsOut.length + " game(s), "
+    + worldJuniorsOut.filter(g => g.status === "final").length + " final");
+  worldJuniorsProblems.forEach(p => console.warn("  ! World Juniors: " + p));
+}
+
+/* ============================================================
    MEN'S INTERNATIONAL RUGBY UNION
 
    Two independent sources, deliberately kept independent. ESPN carries
@@ -1542,11 +1567,11 @@ if(rightsIssues.length){
 let rightsUncovered = null, rightsLookupError = "";
 if(rightsOut){
   try{
-    rightsUncovered = stampChannels(rightsOut, {fixtures, rugby: rugbyOut, tennis: tennisOut});
+    rightsUncovered = stampChannels(rightsOut, {fixtures, rugby: rugbyOut, tennis: tennisOut, worldJuniors: worldJuniorsOut});
   }catch(e){
     rightsLookupError = String(e && e.message || e);
     console.error("Channel lookup failed; publishing without rightsRule: " + rightsLookupError);
-    for(const row of [...fixtures, ...rugbyOut, ...((tennisOut && tennisOut.matches) || [])])
+    for(const row of [...fixtures, ...rugbyOut, ...worldJuniorsOut, ...((tennisOut && tennisOut.matches) || [])])
       if(row) delete row.rightsRule;
   }
 }
@@ -1560,6 +1585,7 @@ if(rightsOut){
 const MAX_AGE = 6*3600000;
 const cyclingSame = previous && JSON.stringify(previous.cycling || []) === JSON.stringify(cyclingOut);
 const rugbySame = previous && JSON.stringify(previous.rugby || []) === JSON.stringify(rugbyOut);
+const worldJuniorsSame = previous && JSON.stringify(previous.worldJuniors || []) === JSON.stringify(worldJuniorsOut);
 const standingsSame = previous && JSON.stringify(previous.standings || []) === JSON.stringify(standings);
 const tablesSame = previous && JSON.stringify(previous.tables || []) === JSON.stringify(tables);
 const tennisSame = previous && JSON.stringify(previous.tennis || {matches:[],tournaments:[]}) === JSON.stringify(tennisOut);
@@ -1567,7 +1593,7 @@ const calendarSame = previous && JSON.stringify(previous.cyclingCalendar || []) 
 /* A rights-only edit must still be written, or it would wait for the
    next scoreboard change to reach anyone. */
 const rightsSame = previous && JSON.stringify(previous.rights || null) === JSON.stringify(rightsOut);
-if(previous && calendarSame && cyclingSame && rugbySame && standingsSame && tablesSame && tennisSame && rightsSame &&
+if(previous && calendarSame && cyclingSame && rugbySame && worldJuniorsSame && standingsSame && tablesSame && tennisSame && rightsSame &&
    JSON.stringify(previous.fixtures) === JSON.stringify(fixtures)){
   const age = now - (Date.parse(previous.generated) || 0);
   if(age < MAX_AGE){
@@ -1617,6 +1643,7 @@ const out = {
                unavailable instead of implying the feed is complete. */
             rugbyUnavailable, rugbyUnknownSides: [...rugbyReject].sort(),
             rugbyDisputedKickoffs: rugbyDisputed.length,
+            worldJuniors: worldJuniorsOut.length, worldJuniorsProblems,
             standings: standings.length,
             /* Named so the page never has to infer why a race is absent,
                and so a source that quietly stopped answering is visible
@@ -1651,6 +1678,9 @@ const out = {
      its own hand-typed list, race by race. */
   cyclingCalendar,
   rugby: rugbyOut,
+  /* Apart from `fixtures` because an installed app from before this
+     existed reads every fixture there as a club's. */
+  worldJuniors: worldJuniorsOut,
   /* Standings live beside the fixtures, not inside them. Nothing in the
      Race model is keyed on a fixture and nothing in a fixture is keyed
      on a standing; the only thing they share is the team id. */

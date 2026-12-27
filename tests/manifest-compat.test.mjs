@@ -211,7 +211,7 @@ function drawer(opts = {}){
     const crest = t => "";
     const CLUB = ${JSON.stringify(Object.fromEntries(Object.values(P.TEAMS).map(t => [t.id, P.fullName(t)])))};
     const fullName = t => CLUB[t.id];
-    const renderRugbyPicker = () => "";
+    const renderRugbyPicker = () => "", renderWorldJuniorsPicker = () => "";
     /* The drawer now also draws the tennis picker, which this harness is
        not about; it renders nothing so the team chips can be counted. */
     const tennisPicker = () => "";

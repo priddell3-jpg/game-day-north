@@ -1012,7 +1012,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
      watch. */
   .game.matchup .g-rec{display:none}
   .game.matchup.is-sched .g-score{display:none}
-  .game.matchup .g-meta > :not(.lg-tag):not(.conf-note){display:none}
+  .game.matchup .g-meta > :not(.lg-tag):not(.conf-note):not(.wj-round){display:none}
   .game.matchup .g-teams .at{align-self:center;font-size:12px;letter-spacing:0;text-transform:none}
   .game.matchup .g-teams.scored .at{display:none}
   .game.matchup .mid-score{display:flex;align-items:center;gap:5px;align-self:center;
@@ -1130,6 +1130,9 @@ const TEAM_MANIFEST = /*__TEAMS_MANIFEST__*/null;
    ============================================================ */
 const COMPS = {
   NHL:   {name:"NHL",               short:"NHL",        color:"#3D6FE0"},
+  /* Men's under-20 nations, followed as one tournament. Its games come
+     from Wikipedia by way of data.json, because ESPN has no league for it. */
+  WJC:   {name:"World Juniors",     short:"World Juniors", color:"#B3202C"},
   NBA:   {name:"NBA",               short:"NBA",        color:"#B75006"},
   NFL:   {name:"NFL",               short:"NFL",        color:"#1F7A5C"},
   MLB:   {name:"MLB",               short:"MLB",        color:"#7A5AF0"},
@@ -2719,6 +2722,7 @@ function validStaticPayload(r){
       && f.home && typeof f.home==="object" && f.away && typeof f.away==="object"
       && Number.isFinite(Number(f.start)))) return false;
     if(r.rugby!=null && (!Array.isArray(r.rugby) || r.rugby.length>500)) return false;
+    if(r.worldJuniors!=null && (!Array.isArray(r.worldJuniors) || r.worldJuniors.length>100)) return false;
     if(r.cycling!=null && (!Array.isArray(r.cycling) || r.cycling.length>50)) return false;
     if(r.cyclingCalendar!=null && (!Array.isArray(r.cyclingCalendar) || r.cyclingCalendar.length>120)) return false;
     if(r.tennis!=null){
@@ -2854,8 +2858,32 @@ async function loadStatic(){
   /* Rugby counts towards "we have data". Someone following rugby and no
      clubs at all has a full page, and returning 0 here sent them down
      the direct-fetch fallback as though the file were missing. */
-  staticCount = built.length + ru;
-  return built.length + ru;
+  const wj = worldJuniorsOn() ? attachWorldJuniors(r.worldJuniors) : 0;
+  staticCount = built.length + ru + wj;
+  return staticCount;
+}
+
+/* World Juniors rows from the committed file. They are ordinary hockey
+   rows with two nations in them, except that the followed thing is the
+   tournament. ESPN_PATH has no entry for it, so nothing here is polled:
+   a result arrives with the next refresh of data.json, and until then a
+   started game reads "Status unavailable". */
+function worldJuniorsTeam(s){
+  const id = "wjc:" + (s.code || "tbd");
+  if(!TEAMS[id]) TEAMS[id] = {id, home:"WJC", city:"", name:s.name || "TBD", abbr:s.abbr || "TBD",
+    color:"#5A6478", ghost:true, full:true, tbdSide:!s.code, comps:["WJC"]};
+  return TEAMS[id];
+}
+function attachWorldJuniors(rows){
+  if(!Array.isArray(rows)) return 0;
+  const built = rows.filter(f=>f && f.eid && f.home && f.away && Number.isFinite(f.start)).map(f=>({
+    eid:f.eid, comp:"WJC", home:worldJuniorsTeam(f.home), away:worldJuniorsTeam(f.away), start:f.start,
+    moved:null, real:true, espn:true, listed:true, fromFeed:true, venue:f.venue || null, stage:f.stage || "",
+    localDow:new Date(f.start).getUTCDay(), slotHour:new Date(f.start).getUTCHours(),
+    result:{status:f.status || "scheduled", label:f.label || "", score:f.score || null}
+  }));
+  if(built.length) mergeReal(built);
+  return built.length;
 }
 
 /* ESPN's rugby leagues, by the id this page uses. A competition absent
@@ -3910,6 +3938,9 @@ const DEFAULT_TEAMS = TEAM_MANIFEST.defaults;
    localStorage entry both carry it with no new key and no migration,
    and neither can contain it by accident, so nobody is opted in. */
 const RUGBY_FOLLOW = "rugby-intl";
+/* The World Juniors, the same way: one id for the whole tournament, off
+   until someone turns it on. */
+const WORLD_JUNIORS_FOLLOW = "world-juniors";
 /* Whatever a stored value or a shared link happens to contain, kept to
    the shape it must have. localStorage holds anything — a previous
    build's idea of the key, a hand edit — so the container is checked
@@ -3980,6 +4011,7 @@ let rugbyStars, tennisStars;
   }
 })();
 const rugbyOn = () => selected.has(RUGBY_FOLLOW);
+const worldJuniorsOn = () => selected.has(WORLD_JUNIORS_FOLLOW);
 let alerts = new Set(LS.get("gdn.alerts", []));
 let revealed = new Set(), view="list", calMonth=new Date(2026,7,1), selDay=null, search="";
 let rightsOpen = false, filtersOpen = false;
@@ -4184,6 +4216,7 @@ const inFollowedRace = g => !!(g && !g.rugby && !g.tennis && !g.event
   && typeof raceIncluded !== "undefined"
   && ((g.home && raceIncluded.has(g.home.id)) || (g.away && raceIncluded.has(g.away.id))));
 const isMine = g => g.rugby ? rugbyOn()
+  : g.comp === "WJC" ? worldJuniorsOn()
   : g.tennis ? tennisMine(g)
   : ((g.home && (selected.has(g.home.id)
       || (typeof raceIncluded !== "undefined" && raceIncluded.has(g.home.id))))
@@ -4737,7 +4770,7 @@ function inkOn(hex){
 const crest = t => t
   ? '<span class="crest" style="background:'+t.color+';color:'+inkOn(t.color)+'">'+esc(t.abbr)+'</span>'
   : '<span class="crest tbd-crest">?</span>';
-const START_VERB = {NHL:"Puck drop",NBA:"Tip-off",NFL:"Kickoff",MLB:"First pitch"};
+const START_VERB = {NHL:"Puck drop",WJC:"Puck drop",NBA:"Tip-off",NFL:"Kickoff",MLB:"First pitch"};
 const verbOf = c => START_VERB[c] || "Kick-off";
 function countdownText(ms, now){
   let s = Math.max(0, Math.floor((ms-now)/1000));
@@ -5312,9 +5345,11 @@ function gameRow(g, now){
   if(ts.state==="tbd"){ if(o.flip) o.a = null; else o.b = null; }
   const rights = visibleRights(g, now);
   const reveal = showScores || revealed.has(g.id);
-  const mineA = o.a && (selected.has(o.a.id)
+  /* Both nations of a followed tournament are on the board in their own
+     right, so neither is dimmed as somebody else's opponent. */
+  const mineA = o.a && (g.comp === "WJC" || selected.has(o.a.id)
     || (typeof raceIncluded !== "undefined" && raceIncluded.has(o.a.id)));
-  const mineB = o.b && (selected.has(o.b.id)
+  const mineB = o.b && (g.comp === "WJC" || selected.has(o.b.id)
     || (typeof raceIncluded !== "undefined" && raceIncluded.has(o.b.id)));
 
   let timeCell = '<div class="g-time">'+(ts.state==="tbd"||ts.state==="tbc" ? '<span class="tbd">'+esc(fmtTime(g.start))+'</span>' : esc(fmtTime(g.start)));
@@ -5360,7 +5395,9 @@ function gameRow(g, now){
       ?'<span class="pill race-follow" title="Included because you follow this playoff race">In followed race</span>':"")
     + (g.listed && g.start > now + 5*DAY
       ?'<span class="pill confirmed" title="Published fixture more than five days away">Listed</span>':"")
-    + (g.stage?'<span>'+esc(g.stage)+'</span>':'')
+    /* A knockout game with nobody in it yet is only its round, so on a
+       phone, where this line is cut to the tag, the round stays. */
+    + (g.stage?'<span'+(g.comp === "WJC" && !/^Group/.test(g.stage) ? ' class="wj-round"' : '')+'>'+esc(g.stage)+'</span>':'')
     + venueTag(g)
     + seriesTag(g)
     /* Said on the fixture itself, not only in a note at the foot of the
@@ -7294,6 +7331,19 @@ function renderRugbyPicker(){
   return out + '</div></details>';
 }
 
+function renderWorldJuniorsPicker(q){
+  if(q && !"world juniors wjc iihf junior hockey under-20 u20 championship".includes(q)) return "";
+  const on = worldJuniorsOn();
+  const open = !!q || (typeof pickerOpenSections !== "undefined" && pickerOpenSections.has("world-juniors"));
+  return '<details class="lg-group picker-section" data-picker-section="world-juniors"' + (open?' open':'') + '>'
+    + '<summary class="lg-title"><b>World Juniors</b><span class="picker-summary">' + (on?"On":"Off") + '</span>'
+    + '<span class="picker-chevron" aria-hidden="true"></span></summary><div class="picker-body">'
+    + '<div class="chips"><button class="chip" data-team="'+WORLD_JUNIORS_FOLLOW+'" aria-pressed="'+on+'">'
+    + '<span class="crest" style="background:'+COMPS.WJC.color+'">WJ</span>World Juniors hockey</button></div>'
+    + '<p class="ru-note">Every game of the men&rsquo;s under-20 championship, December 26 to January 5. '
+    + 'Results appear after a game ends, not live.</p></div></details>';
+}
+
 /* A race is followed independently of My Teams. Only races whose source
    publishes a games-behind figure are offered here, because that is the
    only honest way to apply Jonah's 3.5-game window. */
@@ -7415,7 +7465,9 @@ function renderDrawer(){
   const groups=Object.keys(COMPS).map(lg=>{
     const leagueAll=pickerLeagueTeams(lg);
     const all=leagueAll.filter(t=>!q||(t.city+" "+t.name+" "+t.abbr+" "+(t.aliases||[]).join(" ")).toLowerCase().includes(q));
-    if(!all.length) return "";
+    /* Beside the NHL, where someone looking for hockey will look. */
+    const beside = lg === "NHL" ? renderWorldJuniorsPicker(q) : "";
+    if(!all.length) return beside;
     /* A club you follow is never hidden behind a cap: the picker is also
        how you un-follow one. */
     const mine=all.filter(t=>selected.has(t.id));
@@ -7438,7 +7490,7 @@ function renderDrawer(){
           + (t.comps.length>1?'<span style="font-family:var(--mono);font-size:9.5px;opacity:.65">'+t.comps.length+' comps</span>':'')
           + '</button>').join("")
       + (hidden ? '<span class="chips-more">'+hidden+' more &mdash; search to find them</span>' : "")
-      + '</div></div></details>';
+      + '</div></div></details>' + beside;
   }).join("");
   document.getElementById("teamGroups").innerHTML = pickedHtml
     + (groups||'<div class="empty">No teams match &ldquo;'+esc(search)+'&rdquo;</div>')

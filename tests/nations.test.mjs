@@ -203,7 +203,7 @@ async function loaded(selected, file = payload()){
     const attachStandings = () => {}, syncRaceTeams = () => {}, attachCycling = () => {};
     const bestTennisBlock = () => ({block: null, at: 0});
     const attachTennis = () => {}, attachRankings = () => {}, attachTables = () => {};
-    const rugbyOn = () => false, attachRugby = () => 0;
+    const rugbyOn = () => false, worldJuniorsOn = () => false, attachRugby = () => 0;
   `);
   const n = await page.loadStatic();
   return { n, built: globalThis.__nationsBuilt };
@@ -487,7 +487,7 @@ function drawer(opts = {}){
     const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
     const crest = t => "";
     const fullName = ${P.fullName.toString()};
-    const renderRugbyPicker = () => "", tennisPicker = () => "", shareLink = () => "";
+    const renderRugbyPicker = () => "", renderWorldJuniorsPicker = () => "", tennisPicker = () => "", shareLink = () => "";
     const tennisTours = new Set(), tennisEvents = new Set();
     let html = "";
     const document = { getElementById: () => ({ set innerHTML(v){ html = v; }, set textContent(v){} }) };
