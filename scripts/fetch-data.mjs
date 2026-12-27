@@ -734,20 +734,21 @@ const CYCLING_SOURCES = [
 /* An article and the title it actually answered under, which after a
    redirect is not the one asked for. Callers decide what a different
    title means; this only reports it. */
-let wikiCalls = 0;
+let wikiCalls = 0, wikiError = "";   // why the last article did not come back
 async function wikiArticle(title){
   const url = WIKI_API + "?action=parse&prop=wikitext&format=json&formatversion=2&redirects=1&page="
     + encodeURIComponent(title);
   wikiCalls++;
+  wikiError = "";
   try{
     const res = await fetch(url, {headers:{"user-agent":WIKI_UA, "accept":"application/json"},
       signal:AbortSignal.timeout(20000)});
-    if(!res.ok) return null;
+    if(!res.ok){ wikiError = "HTTP " + res.status; return null; }
     const j = await res.json();
     const text = (j.parse && j.parse.wikitext) || null;
-    if(!text) return null;
+    if(!text){ wikiError = (j.error && j.error.code) || "no text"; return null; }
     return { text, title: (j.parse && j.parse.title) || "" };
-  }catch(e){ return null; }
+  }catch(e){ wikiError = String(e && e.message || e); return null; }
 }
 async function wikitextOf(title){
   try{
@@ -1073,10 +1074,18 @@ const wjcYear = editionFor(now);
 if(wjcYear){
   let parsed = null;
   try{
-    const a = await wikiArticle(articleTitle(wjcYear));
+    let a = await wikiArticle(articleTitle(wjcYear));
+    /* Asked last, after the cycling's run of articles, so a refusal here
+       is worth waiting out once. */
+    if(!a){
+      console.warn("  ! World Juniors: " + wikiError + ", asking once more");
+      await new Promise(res => setTimeout(res, 10000));
+      a = await wikiArticle(articleTitle(wjcYear));
+    }
     /* The exact article or nothing: a redirect to another year's would
        pass a looser check and publish the wrong tournament. */
-    if(!a || a.title !== articleTitle(wjcYear)) worldJuniorsProblems.push("the article could not be read");
+    if(!a) worldJuniorsProblems.push("the article could not be read (" + wikiError + ")");
+    else if(a.title !== articleTitle(wjcYear)) worldJuniorsProblems.push("the article answered as \"" + a.title + "\"");
     else { parsed = parseWorldJuniors(a.text, wjcYear, now); worldJuniorsProblems.push(...parsed.problems); }
   }catch(e){ worldJuniorsProblems.push(String(e && e.message || e)); }
   worldJuniorsOut = rowsToKeep(parsed, previous && previous.worldJuniors, wjcYear);
