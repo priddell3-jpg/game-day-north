@@ -1,0 +1,472 @@
+{{Infobox international hockey competition
+| year = 2027
+}}
+
+== Top Division ==
+=== Preliminary round ===
+''All times are local, [[Central Time Zone|CST]] ([[UTC−06:00|UTC−6]]).''<ref>{{cite web |title=Games}}</ref>
+
+==== Group A ====
+{{#invoke:Sports table|main|style=WL OT
+|name_SWE={{ihj|SWE}}
+}}
+
+{{Ice hockey box
+| bg =
+| date = December 26, 2026
+| time = 2:30pm
+| team1 = {{ihj-rt|SWE}}
+| score = 2–5
+| team2 = '''{{ihj|FIN}}'''
+| progression = <!-- 0–1 / 0–2 / 0–3 / 1–3 / 2–3 / 2–4 / 2–5 -->
+| periods = (0–2, 0–1, 2–2)
+| goalie1 =
+| stadium = [[Marchant Crane Centrium]], [[Red Deer, Alberta|Red Deer]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 26, 2026
+| time = 7:30pm
+| team1 = {{ihj-rt|USA}}
+| score = 
+| team2 = {{ihj|GER}}
+| progression = 
+| periods = <!-- (–, –, –) -->
+| goalie1 =
+| stadium = [[Marchant Crane Centrium]], [[Red Deer, Alberta|Red Deer]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 27, 2026
+| time = 2:30pm
+| team1 = {{ihj-rt|SVK}}
+| score = 
+| team2 = {{ihj|SWE}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Marchant Crane Centrium]], [[Red Deer, Alberta|Red Deer]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 27, 2026
+| time = 7:30pm
+| team1 = {{ihj-rt|GER}}
+| score = 
+| team2 = {{ihj|FIN}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Marchant Crane Centrium]], [[Red Deer, Alberta|Red Deer]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 28, 2026
+| time = 2:30pm
+| team1 = {{ihj-rt|SVK}}
+| score = 
+| team2 = {{ihj|USA}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Marchant Crane Centrium]], [[Red Deer, Alberta|Red Deer]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 29, 2026
+| time = 2:30pm
+| team1 = {{ihj-rt|FIN}}
+| score = 
+| team2 = {{ihj|USA}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Marchant Crane Centrium]], [[Red Deer, Alberta|Red Deer]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 29, 2026
+| time = 7:30pm
+| team1 = {{ihj-rt|SWE}}
+| score = 
+| team2 = {{ihj|GER}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Marchant Crane Centrium]], [[Red Deer, Alberta|Red Deer]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 30, 2026
+| time = 4:30pm
+| team1 = {{ihj-rt|GER}}
+| score = 
+| team2 = {{ihj|SVK}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Marchant Crane Centrium]], [[Red Deer, Alberta|Red Deer]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 31, 2026
+| time = 2:30pm
+| team1 = {{ihj-rt|FIN}}
+| score = 
+| team2 = {{ihj|SVK}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Marchant Crane Centrium]], [[Red Deer, Alberta|Red Deer]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 31, 2026
+| time = 7:30pm
+| team1 = {{ihj-rt|USA}}
+| score = 
+| team2 = {{ihj|SWE}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Marchant Crane Centrium]], [[Red Deer, Alberta|Red Deer]]
+| reference =
+| shots1 =
+}}
+
+==== Group B ====
+{{Ice hockey box
+| bg =
+| date = December 26, 2026
+| time = 12:00pm
+| team1 = '''{{ihj-rt|CZE|name=Czechia}}'''
+| score = 8–3
+| team2 = {{ihj|NOR}}
+| progression = 
+| periods = (3–1, 1–1, 4–1)
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 26, 2026
+| time = 5:00pm
+| team1 = {{ihj-rt|CAN}}
+| score = 
+| team2 = {{ihj|SUI}}
+| progression = <!-- 1–0 / 2–0 / 3–0 / 3–1 -->
+| periods = <!-- (3–1, –, –) -->
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 27, 2026
+| time = 12:00pm
+| team1 = {{ihj-rt|LAT}}
+| score = 
+| team2 = {{ihj|CZE|name=Czechia}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 27, 2026
+| time = 5:00pm
+| team1 = {{ihj-rt|SUI}}
+| score = 
+| team2 = {{ihj|NOR}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 28, 2026
+| time = 5:00pm
+| team1 = {{ihj-rt|CAN}}
+| score = 
+| team2 = {{ihj|LAT}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 29, 2026
+| time = 12:00pm
+| team1 = {{ihj-rt|SUI}}
+| score = 
+| team2 = {{ihj|CZE|name=Czechia}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 29, 2026
+| time = 5:00pm
+| team1 = {{ihj-rt|NOR}}
+| score = 
+| team2 = {{ihj|CAN}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 30, 2026
+| time = 1:00pm
+| team1 = {{ihj-rt|NOR}}
+| score = 
+| team2 = {{ihj|LAT}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = December 31, 2026
+| time = 12:00pm
+| team1 = {{ihj-rt|LAT}}
+| score = 
+| team2 = {{ihj|SUI}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+----
+{{Ice hockey box
+| bg =
+| date = [[Team Canada New Year's Eve game|December 31]], 2026
+| time = 5:00pm
+| team1 = {{ihj-rt|CZE|name=Czechia}}
+| score = 
+| team2 = {{ihj|CAN}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+
+=== Relegation round ===
+{{Ice hockey box
+| bg =
+| date = January 2, 2027
+| time = 10:00am
+| team1 = 5A
+| score = 
+| team2 = 5B
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+
+=== Playoff round ===
+==== Bracket ====
+{{#invoke:RoundN|N8
+|RD1=Quarterfinals
+}}
+
+==== Quarterfinals ====
+{{Ice hockey box
+| bg =
+| date = January 2, 2027
+| time = 12:00pm
+| team1 = 
+| score = 
+| team2 = 
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Marchant Crane Centrium]], [[Red Deer, Alberta|Red Deer]]
+| reference =
+| shots1 =
+}}
+{{Ice hockey box
+| bg =
+| date = January 2, 2027
+| time = 2:30pm
+| team1 = 
+| score = 
+| team2 = 
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+{{Ice hockey box
+| bg =
+| date = January 2, 2027
+| time = 5:00pm
+| team1 = 
+| score = 
+| team2 = 
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Marchant Crane Centrium]], [[Red Deer, Alberta|Red Deer]]
+| reference =
+| shots1 =
+}}
+{{Ice hockey box
+| bg =
+| date = January 2, 2027
+| time = 7:30pm
+| team1 = 
+| score = 
+| team2 = 
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+
+==== Semifinals ====
+{{Ice hockey box
+| bg =
+| date = January 4, 2027
+| time = 3:30pm
+| team1 = 
+| score = 
+| team2 = 
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+{{Ice hockey box
+| bg =
+| date = January 4, 2027
+| time = 7:30pm
+| team1 = 
+| score = 
+| team2 = 
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+
+==== Bronze medal game ====
+{{Ice hockey box
+| bg =
+| date = January 5, 2027
+| time = 3:30pm
+| team1 = 
+| score = 
+| team2 = 
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+
+==== Gold medal game ====
+{{Ice hockey box
+| bg =
+| date = January 5, 2027
+| time = 7:30pm
+| team1 = 
+| score = 
+| team2 = 
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = [[Rogers Place]], [[Edmonton]]
+| reference =
+| shots1 =
+}}
+
+== Division I ==
+=== Division I A ===
+{{Ice hockey box
+| bg =
+| date = December 6, 2026
+| time = 4:00pm
+| team1 = {{ihj-rt|DEN}}
+| score = 
+| team2 = {{ihj|KAZ}}
+| progression = 
+| periods = 
+| goalie1 =
+| stadium = Budapest
+| reference =
+| shots1 =
+}}

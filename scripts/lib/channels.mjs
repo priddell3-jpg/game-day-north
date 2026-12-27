@@ -68,9 +68,13 @@ export const asRugbyGame = f => ({comp:f.comp, start:f.start, stage:f.round || "
 export const asTennisGame = m => ({comp:m.tour, start:m.start, stage:"", home:null, away:null,
   match:{tid:m.tid}, ...clockFields(m.start)});
 
-/** Stamp `rightsRule` on every fixture, rugby match and tennis match.
+export const asWorldJuniorsGame = f => ({comp:f.comp, start:f.start, stage:f.stage || "",
+  home:{id:f.home && f.home.code ? "wjc:" + f.home.code : null},
+  away:{id:f.away && f.away.code ? "wjc:" + f.away.code : null}, ...clockFields(f.start)});
+
+/** Stamp `rightsRule` on every fixture, rugby, World Juniors and tennis match.
     Returns how many games no rule covers, per competition. */
-export function stampChannels(rightsDoc, {fixtures = [], rugby = [], tennis = null} = {}){
+export function stampChannels(rightsDoc, {fixtures = [], rugby = [], tennis = null, worldJuniors = []} = {}){
   const lookup = channelLookup(rightsDoc, (tennis && tennis.tournaments) || []);
   const uncovered = {};
   const stamp = (row, game) => {
@@ -79,6 +83,7 @@ export function stampChannels(rightsDoc, {fixtures = [], rugby = [], tennis = nu
   };
   for(const f of fixtures) if(f && Number.isFinite(f.start)) stamp(f, asFixtureGame(f));
   for(const f of rugby) if(f && Number.isFinite(f.start)) stamp(f, asRugbyGame(f));
+  for(const f of worldJuniors) if(f && Number.isFinite(f.start)) stamp(f, asWorldJuniorsGame(f));
   for(const m of (tennis && tennis.matches) || []) if(m && Number.isFinite(m.start)) stamp(m, asTennisGame(m));
   return uncovered;
 }

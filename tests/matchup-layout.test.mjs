@@ -75,8 +75,8 @@ test("the phone row is the simple one: no countdown, no records, no venue", () =
   const phone = css.slice(css.lastIndexOf("Side by side on a phone"));
   assert.match(phone, /\.game\.matchup \.g-rec\{display:none\}/, "records move to the window");
   assert.match(phone, /\.game\.matchup\.is-sched \.g-score\{display:none\}/, "no countdown before a game");
-  assert.match(phone, /\.game\.matchup \.g-meta > :not\(\.lg-tag\):not\(\.conf-note\)\{display:none\}/,
-    "the league tag and a stale-schedule warning stay; venue, stage and series move");
+  assert.match(phone, /\.game\.matchup \.g-meta > :not\(\.lg-tag\):not\(\.conf-note\):not\(\.wj-round\)\{display:none\}/,
+    "the league tag, a stale-schedule warning and a World Juniors knockout round stay; venue, stage and series move");
   assert.doesNotMatch(phone, /\.g-watch\{display:none/, "where to watch stays on the row");
 });
 

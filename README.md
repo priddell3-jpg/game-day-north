@@ -234,6 +234,18 @@ carriage, so it is recorded as **unknown** with the old listing named in the
 note rather than carried forward. Anything unverified shows **Coverage TBD**
 and is never marked *You have it*.
 
+## The World Juniors are followed as one tournament
+
+One switch, **World Juniors**, beside the NHL in the picker, shows every game of the men's under-20 championship. It is off until someone turns it on, and nations are not followed separately.
+
+ESPN has no league for it, so `scripts/lib/world-juniors.mjs` reads the tournament's Wikipedia article through the MediaWiki API on every refresh, quick or full, from November to January. The rows ship in `data.json` under `worldJuniors`, apart from `fixtures`. Three rules worth knowing:
+
+- **A score counts only when the article proves the game is over**: the winner is in bold and at least three period scores add up to the result. Editors sometimes type a running score, and there is no "final" flag. All 29 games of the finished 2026 article pass.
+- **Results are not live.** They arrive with the first refresh after an editor records them. Until then a started game says "Status unavailable".
+- **The clock is read from the article** ("All times are local, UTC−6"). With no stated offset, nothing is published rather than a guessed time.
+
+A failed read, or an article that suddenly holds fewer games, keeps the previous rows and says why in `counts.worldJuniorsProblems`. Knockout games show TBD until the article names the teams. Carriage is TSN and RDS for every game, per Hockey Canada; the numbered TSN channel is not stated, so it is not shown.
+
 ## Race — why a game matters
 
 Three questions, one page. **Games** is what is happening, **Where to watch**
